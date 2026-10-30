@@ -24,7 +24,7 @@ if ( ! class_exists( 'WPCDT_Email_Reminder' ) ) {
 		public function __construct() {
 			$this->id             = 'wpcdt_delivery_reminder';
 			$this->customer_email = true;
-			$this->title          = __( 'Slotvane for WooCommerce: Delivery Reminder', 'slotvane-for-woocommerce' );
+			$this->title          = __( 'WPC Delivery Date & Time Slots: Delivery Reminder', 'slotvane-for-woocommerce' );
 			$this->description    = __( 'Sent to customers before their scheduled delivery date as a reminder.', 'slotvane-for-woocommerce' );
 			$this->template_html  = 'emails/wpcdt-delivery-reminder.php';
 			$this->template_plain = 'emails/plain/wpcdt-delivery-reminder.php';

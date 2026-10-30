@@ -632,6 +632,24 @@
     margin-left: 4px;
 }
 
+/* Premium-only (locked) fields */
+.wpcdt-premium-locked .select2-container,
+.wpcdt-premium-locked select {
+    opacity: 0.5;
+    pointer-events: none;
+    cursor: not-allowed;
+}
+
+.wpcdt-premium-note {
+    flex-basis: 100%;
+    font-size: 12px;
+    color: var(--wpcdt-muted);
+}
+
+.wpcdt-premium-note a {
+    font-weight: 600;
+}
+
 .wpcdt-slot-days-grid {
     display: flex;
     gap: 6px;

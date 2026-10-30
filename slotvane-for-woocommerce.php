@@ -1,13 +1,14 @@
 <?php
 /*
-Plugin Name: Slotvane for WooCommerce
-Plugin URI: https://profiles.wordpress.org/wpclever/
+Plugin Name: WPC Slotvane - Delivery Date & Time Slots for WooCommerce
+Plugin URI: https://wpclever.net/
 Description: Let customers choose a delivery date and time slot at WooCommerce checkout, with capacity limits and conditional rules.
 Author: WPClever
+Author URI: https://wpclever.net
 Text Domain: slotvane-for-woocommerce
 Domain Path: /languages/
 Requires Plugins: woocommerce
-Version: 1.0.0
+Version: 1.1.0
 Requires at least: 5.9
 WC requires at least: 7.0
 WC tested up to: 11.2
@@ -17,10 +18,18 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 defined( 'ABSPATH' ) || exit;
 
-! defined( 'WPCDT_VERSION' ) && define( 'WPCDT_VERSION', '1.0.0' );
+! defined( 'WPCDT_VERSION' ) && define( 'WPCDT_VERSION', '1.1.0' );
 ! defined( 'WPCDT_FILE' ) && define( 'WPCDT_FILE', __FILE__ );
 ! defined( 'WPCDT_URI' ) && define( 'WPCDT_URI', plugin_dir_url( __FILE__ ) );
 ! defined( 'WPCDT_DIR' ) && define( 'WPCDT_DIR', plugin_dir_path( __FILE__ ) );
+
+// WPC Core
+require_once __DIR__ . '/includes/wpc-core/wpc-core.php';
+wpc_core_register( [
+        'file'    => __FILE__,
+        'version' => WPCDT_VERSION,
+        'prefix'  => 'wpcdt',
+] );
 
 if ( ! function_exists( 'wpcdt_init' ) ) {
 	add_action( 'plugins_loaded', 'wpcdt_init', 11 );
@@ -77,7 +86,7 @@ if ( ! function_exists( 'wpcdt_notice_wc' ) ) {
 	function wpcdt_notice_wc() {
 		?>
 		<div class="error">
-			<p><strong>Slotvane for WooCommerce</strong> requires WooCommerce version 7.0 or greater.</p>
+			<p><strong>WPC Slotvane - Delivery Date & Time Slots for WooCommerce</strong> requires WooCommerce version 7.0 or greater.</p>
 		</div>
 		<?php
 	}

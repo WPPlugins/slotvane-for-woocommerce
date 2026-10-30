@@ -43,15 +43,16 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 		/**
 		 * Register admin menu page under WPClever parent.
 		 */
-		public function admin_menu() {
-			add_menu_page(
-				esc_html__( 'Slotvane for WooCommerce', 'slotvane-for-woocommerce' ),
-				'Slotvane',
-				'manage_options',
-				'wpclever-wpcdt',
-				[ $this, 'admin_menu_content' ]
-			);
-		}
+        public function admin_menu() {
+            add_submenu_page(
+                    'wpclever',
+                    esc_html__( 'WPC Slotvane - Delivery Date & Time Slots', 'wpc-delivery-date-time-slots' ),
+                    esc_html__( 'Delivery Date & Time', 'wpc-delivery-date-time-slots' ),
+                    'manage_options',
+                    'wpclever-wpcdt',
+                    [ $this, 'admin_menu_content' ]
+            );
+        }
 
 		/**
 		 * Register all settings groups.
@@ -255,7 +256,7 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 							</div>
 							<div>
 								<h1>
-									<?php echo esc_html__( 'Slotvane for WooCommerce', 'slotvane-for-woocommerce' ) . ' ' . esc_html( WPCDT_VERSION ); ?>
+                                    <?php echo esc_html__( 'WPC Slotvane - Delivery Date & Time Slots', 'wpc-delivery-date-time-slots' ) . ' ' . esc_html( WPCDT_VERSION ); ?>
 								</h1>
 								<p class="wpcdt-tagline">
 									<?php esc_html_e( 'Let customers choose their delivery date and time slot at checkout.', 'slotvane-for-woocommerce' ); ?>
@@ -978,7 +979,7 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 					$restricted_cat_ids = array_map( 'absint', (array) ( $slot['restricted_categories'] ?? [] ) );
 					?>
 					<?php if ( ! is_wp_error( $all_categories ) && ! empty( $all_categories ) ) : ?>
-					<div class="wpcdt-slot-days-row">
+					<div class="wpcdt-slot-days-row wpcdt-premium-locked">
 						<label class="wpcdt-slot-days-label" for="wpcdt_slot_cats_<?php echo esc_attr( $idx ); ?>">
 							<?php esc_html_e( 'Restrict to Categories', 'slotvane-for-woocommerce' ); ?>
 							<span class="wpcdt-slot-days-hint"><?php esc_html_e( '(empty = available for all products)', 'slotvane-for-woocommerce' ); ?></span>
@@ -987,6 +988,7 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 						        name="wpcdt_slots[<?php echo esc_attr( $idx ); ?>][restricted_categories][]"
 						        class="wpcdt-cats-select"
 						        multiple="multiple"
+						        disabled="disabled"
 						        data-placeholder="<?php esc_attr_e( 'Select categories…', 'slotvane-for-woocommerce' ); ?>"
 						        style="width:100%">
 							<?php foreach ( $all_categories as $cat ) : ?>
@@ -996,6 +998,18 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 								</option>
 							<?php endforeach; ?>
 						</select>
+						<span class="wpcdt-premium-note">
+							<?php
+							echo wp_kses(
+								sprintf(
+									/* translators: %s: link to the premium version */
+									__( 'This feature is only available in the %s.', 'slotvane-for-woocommerce' ),
+									'<a href="' . esc_url( 'https://wpclever.net/downloads/delivery-date-time-slots/' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Premium version', 'slotvane-for-woocommerce' ) . '</a>'
+								),
+								[ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ]
+							);
+							?>
+						</span>
 					</div>
 					<?php endif; ?>
 
@@ -1005,7 +1019,7 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 					$restricted_shipping = array_map( 'strval', (array) ( $slot['restricted_shipping'] ?? [] ) );
 					?>
 					<?php if ( ! empty( $ship_zones ) ) : ?>
-					<div class="wpcdt-slot-days-row">
+					<div class="wpcdt-slot-days-row wpcdt-premium-locked">
 						<label class="wpcdt-slot-days-label" for="wpcdt_slot_shipping_<?php echo esc_attr( $idx ); ?>">
 							<?php esc_html_e( 'Restrict to Shipping', 'slotvane-for-woocommerce' ); ?>
 							<span class="wpcdt-slot-days-hint"><?php esc_html_e( '(pick a whole zone or specific methods; empty = available for all shipping options)', 'slotvane-for-woocommerce' ); ?></span>
@@ -1014,6 +1028,7 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 						        name="wpcdt_slots[<?php echo esc_attr( $idx ); ?>][restricted_shipping][]"
 						        class="wpcdt-ship-select"
 						        multiple="multiple"
+						        disabled="disabled"
 						        data-placeholder="<?php esc_attr_e( 'Select shipping zones / methods…', 'slotvane-for-woocommerce' ); ?>">
 							<?php foreach ( $ship_zones as $zone_id => $zone_info ) : ?>
 								<?php if ( empty( $zone_info['methods'] ) ) : ?>
@@ -1036,6 +1051,18 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 								</optgroup>
 							<?php endforeach; ?>
 						</select>
+						<span class="wpcdt-premium-note">
+							<?php
+							echo wp_kses(
+								sprintf(
+									/* translators: %s: link to the premium version */
+									__( 'This feature is only available in the %s.', 'slotvane-for-woocommerce' ),
+									'<a href="' . esc_url( 'https://wpclever.net/downloads/delivery-date-time-slots/' ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Premium version', 'slotvane-for-woocommerce' ) . '</a>'
+								),
+								[ 'a' => [ 'href' => [], 'target' => [], 'rel' => [] ] ]
+							);
+							?>
+						</span>
 					</div>
 					<?php endif; ?>
 				</div><!-- .wpcdt-slot-body -->

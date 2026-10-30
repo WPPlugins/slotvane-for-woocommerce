@@ -1,9 +1,9 @@
-=== Slotvane for WooCommerce ===
+=== WPC Slotvane - Delivery Date & Time Slots for WooCommerce ===
 Contributors: wpclever
 Tags: woocommerce, delivery, delivery-date, time-slots, scheduled-delivery
 Requires at least: 5.9
 Tested up to: 7.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 Requires PHP: 7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -12,7 +12,7 @@ Let customers choose a delivery date and time slot at WooCommerce checkout, with
 
 == Description ==
 
-**Slotvane for WooCommerce** adds a delivery date and time slot selector to the WooCommerce checkout. Customers pick a delivery date and a time slot, and store owners configure working days, lead times, cutoff time, slot capacity and slot restrictions.
+**WPC Slotvane** adds a delivery date and time slot selector to the WooCommerce checkout. Customers pick a delivery date and a time slot, and store owners configure working days, lead times, cutoff time, slot capacity and slot restrictions.
 
 = Features =
 
@@ -158,5 +158,9 @@ No. The selector is displayed on the classic checkout.
 
 == Changelog ==
 
+= 1.1.0 =
+* Updated: Optimized the code
+* Updated: Compatible with WP 7.1 & Woo 11.2
+
 = 1.0.0 =
-* Initial release.
+* Initial release

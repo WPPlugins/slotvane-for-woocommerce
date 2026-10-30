@@ -38,7 +38,7 @@ if ( ! class_exists( 'WPCDT_Email_Date_Changed' ) ) {
 		public function __construct() {
 			$this->id             = 'wpcdt_date_changed';
 			$this->customer_email = true;
-			$this->title          = __( 'Slotvane for WooCommerce: Date Changed Notification', 'slotvane-for-woocommerce' );
+			$this->title          = __( 'WPC Delivery Date & Time Slots: Date Changed Notification', 'slotvane-for-woocommerce' );
 			$this->description    = __( 'Sent to customers when the admin updates their scheduled delivery date.', 'slotvane-for-woocommerce' );
 			$this->template_html  = 'emails/wpcdt-date-changed.php';
 			$this->template_plain = 'emails/plain/wpcdt-date-changed.php';
