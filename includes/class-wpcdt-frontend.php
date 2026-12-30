@@ -14,13 +14,18 @@ if ( ! class_exists( 'Wpcdt_Frontend' ) ) {
 		}
 
 		protected function __construct() {
+			if ( ! Wpcdt_Helper::is_enabled() ) {
+				return;
+			}
+
 			// Enqueue frontend assets
 			add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 
-			// Render the date/slot picker on checkout (classic)
-			$position = Wpcdt_Helper::get_setting( 'checkout_position', 'woocommerce_review_order_before_payment' );
+			// Render the date/slot picker on checkout (classic) — validate against strict hook allowlist
+			$position          = Wpcdt_Helper::get_setting( 'checkout_position', 'woocommerce_review_order_before_payment' );
+			$allowed_positions = Wpcdt_Helper::get_allowed_checkout_positions();
 
-			if ( $position && 'none' !== $position ) {
+			if ( $position && 'none' !== $position && in_array( $position, $allowed_positions, true ) ) {
 				add_action( $position, [ $this, 'render_checkout_picker' ], 20 );
 			}
 
@@ -173,6 +178,10 @@ if ( ! class_exists( 'Wpcdt_Frontend' ) ) {
 		 * @return string Output HTML.
 		 */
 		public function shortcode_picker( $atts = [] ) {
+			if ( ! Wpcdt_Helper::is_enabled() ) {
+				return '';
+			}
+
 			$this->enqueue_scripts( true );
 
 			ob_start();
@@ -189,13 +198,17 @@ if ( ! class_exists( 'Wpcdt_Frontend' ) ) {
 
 			$date = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
 
-			if ( ! $date ) {
-				wp_send_json_error( [ 'message' => 'Invalid date.' ] );
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Invalid date.', 'slotvane-for-woocommerce' ) ] );
 			}
 
-			// Validate date is available
-			if ( ! Wpcdt_Calendar::is_date_available( $date ) ) {
-				wp_send_json_error( [ 'message' => 'Date not available.' ] );
+			// Validate date is available (including per-category cart lead time)
+			$date_args = [
+				'min_lead_time' => Wpcdt_Helper::get_cart_lead_time(),
+			];
+
+			if ( ! Wpcdt_Calendar::is_date_available( $date, $date_args ) ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Date not available.', 'slotvane-for-woocommerce' ) ] );
 			}
 
 			// Collect cart category IDs for slot restriction filtering
@@ -222,17 +235,55 @@ if ( ! class_exists( 'Wpcdt_Frontend' ) ) {
 		public function ajax_set_selection() {
 			check_ajax_referer( 'wpcdt-security', 'nonce' );
 
-			$date    = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
-			$slot_id = isset( $_POST['slot_id'] ) ? sanitize_text_field( wp_unslash( $_POST['slot_id'] ) ) : '';
+			if ( ! WC()->session || ( ! is_user_logged_in() && ! WC()->session->has_session() ) ) {
+				wp_send_json_error( [
+					'message' => esc_html__( 'Your session has expired. Please refresh the page.', 'slotvane-for-woocommerce' ),
+				] );
+			}
+
+			$date          = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
+			$slot_id       = isset( $_POST['slot_id'] ) ? sanitize_text_field( wp_unslash( $_POST['slot_id'] ) ) : '';
+			$slots_enabled = Wpcdt_Helper::get_setting( 'slots_enabled', 'yes' ) === 'yes';
+
+			if ( ( '' !== $date || '' !== $slot_id ) && ( ! WC()->cart || WC()->cart->is_empty() ) ) {
+				wp_send_json_error( [
+					'message' => esc_html__( 'Your cart is empty.', 'slotvane-for-woocommerce' ),
+				] );
+			}
+
+			if ( '' === $date ) {
+				$slot_id = '';
+			} else {
+				$date_args = [
+					'min_lead_time' => Wpcdt_Helper::get_cart_lead_time(),
+				];
+
+				if ( ! Wpcdt_Helper::is_valid_date( $date ) || ! Wpcdt_Calendar::is_date_available( $date, $date_args ) ) {
+					wp_send_json_error( [
+						'message' => esc_html__( 'The selected delivery date is not available.', 'slotvane-for-woocommerce' ),
+					] );
+				}
+			}
+
+			if ( ! $slots_enabled ) {
+				$slot_id = '';
+			} elseif ( '' !== $slot_id ) {
+				$available_slots = Wpcdt_Slots::get_available_slots( $date );
+				$valid_slot_ids  = array_column( $available_slots, 'id' );
+
+				if ( ! in_array( $slot_id, $valid_slot_ids, true ) ) {
+					wp_send_json_error( [
+						'message' => esc_html__( 'The selected time slot is not available for this date.', 'slotvane-for-woocommerce' ),
+					] );
+				}
+			}
 
 			// Release previous slot lock if customer is changing selection
-			if ( WC()->session ) {
-				$prev_date = WC()->session->get( 'wpcdt_delivery_date' );
-				$prev_slot = WC()->session->get( 'wpcdt_delivery_slot' );
+			$prev_date = WC()->session->get( 'wpcdt_delivery_date' );
+			$prev_slot = WC()->session->get( 'wpcdt_delivery_slot' );
 
-				if ( $prev_date && $prev_slot && ( $prev_date !== $date || $prev_slot !== $slot_id ) ) {
-					Wpcdt_Capacity::release_slot_lock( $prev_date, $prev_slot );
-				}
+			if ( $prev_date && $prev_slot && ( $prev_date !== $date || $prev_slot !== $slot_id ) ) {
+				Wpcdt_Capacity::release_slot_lock( $prev_date, $prev_slot );
 			}
 
 			// Try to acquire lock for new selection
@@ -243,15 +294,13 @@ if ( ! class_exists( 'Wpcdt_Frontend' ) ) {
 
 			if ( ! $lock_acquired ) {
 				wp_send_json_error( [
-					'message' => esc_html__( 'This time slot just became full. Please choose another slot.', 'slotvane-for-woocommerce' ),
+					'message'   => esc_html__( 'This time slot just became full. Please choose another slot.', 'slotvane-for-woocommerce' ),
 					'slot_full' => true,
 				] );
 			}
 
-			if ( WC()->session ) {
-				WC()->session->set( 'wpcdt_delivery_date', $date );
-				WC()->session->set( 'wpcdt_delivery_slot', $slot_id );
-			}
+			WC()->session->set( 'wpcdt_delivery_date', $date );
+			WC()->session->set( 'wpcdt_delivery_slot', $slot_id );
 
 			wp_send_json_success( [ 'date' => $date, 'slot_id' => $slot_id ] );
 		}
@@ -260,32 +309,50 @@ if ( ! class_exists( 'Wpcdt_Frontend' ) ) {
 		 * Validate delivery date/slot selection at checkout.
 		 */
 		public function validate_checkout() {
-			$required = Wpcdt_Helper::get_setting( 'date_required', 'yes' ) === 'yes';
-
-			if ( ! $required ) {
+			if ( ! Wpcdt_Helper::is_enabled() ) {
 				return;
 			}
 
-			$date    = WC()->session ? WC()->session->get( 'wpcdt_delivery_date' ) : '';
-			$slot_id = WC()->session ? WC()->session->get( 'wpcdt_delivery_slot' ) : '';
+			$required      = Wpcdt_Helper::get_setting( 'date_required', 'yes' ) === 'yes';
+			$slots_enabled = Wpcdt_Helper::get_setting( 'slots_enabled', 'yes' ) === 'yes';
+			$slot_required = Wpcdt_Helper::get_setting( 'slot_required', 'no' ) === 'yes';
+
+			$date    = WC()->session ? (string) WC()->session->get( 'wpcdt_delivery_date' ) : '';
+			$slot_id = WC()->session ? (string) WC()->session->get( 'wpcdt_delivery_slot' ) : '';
+
+			// Drop stale slot selection when slots are disabled
+			if ( ! $slots_enabled && '' !== $slot_id ) {
+				if ( WC()->session ) {
+					WC()->session->set( 'wpcdt_delivery_slot', '' );
+				}
+				$slot_id = '';
+			}
 
 			if ( ! $date ) {
-				wc_add_notice( esc_html__( 'Please select a delivery date.', 'slotvane-for-woocommerce' ), 'error' );
+				if ( '' !== $slot_id && WC()->session ) {
+					WC()->session->set( 'wpcdt_delivery_slot', '' );
+				}
+
+				if ( $required ) {
+					wc_add_notice( esc_html__( 'Please select a delivery date.', 'slotvane-for-woocommerce' ), 'error' );
+				}
 
 				return;
 			}
 
-			// Validate date is still available (also checks max_orders_day)
-			if ( ! Wpcdt_Calendar::is_date_available( $date ) ) {
+			// Validate date is still available (includes per-category cart lead time and max_orders_day),
+			// even when date_required is disabled and the customer chose an optional date.
+			$date_args = [
+				'min_lead_time' => Wpcdt_Helper::get_cart_lead_time(),
+			];
+
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) || ! Wpcdt_Calendar::is_date_available( $date, $date_args ) ) {
 				wc_add_notice( esc_html__( 'The selected delivery date is no longer available.', 'slotvane-for-woocommerce' ), 'error' );
 
 				return;
 			}
 
 			// Validate time slots when slots_enabled is enabled
-			$slots_enabled = Wpcdt_Helper::get_setting( 'slots_enabled', 'yes' ) === 'yes';
-			$slot_required = Wpcdt_Helper::get_setting( 'slot_required', 'no' ) === 'yes';
-
 			if ( $slots_enabled ) {
 				$active_slots   = Wpcdt_Slots::get_available_slots( $date );
 				$valid_slot_ids = array_column( $active_slots, 'id' );
@@ -307,8 +374,9 @@ if ( ! class_exists( 'Wpcdt_Frontend' ) ) {
 						return;
 					}
 
-					// Double-check slot capacity (including any pending locks from other sessions)
-					if ( ! Wpcdt_Capacity::is_available( $date, $slot_id ) ) {
+					// Double-check slot capacity (booked orders + pending locks from OTHER sessions;
+					// the customer's own lock must not count against them).
+					if ( ! Wpcdt_Capacity::is_available( $date, $slot_id, true ) ) {
 						wc_add_notice( esc_html__( 'The selected time slot is full. Please choose another slot.', 'slotvane-for-woocommerce' ), 'error' );
 
 						return;

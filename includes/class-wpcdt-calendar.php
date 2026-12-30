@@ -30,7 +30,18 @@ if ( ! class_exists( 'Wpcdt_Calendar' ) ) {
 		 * @return array List of Y-m-d date strings.
 		 */
 		public static function get_available_dates( $args = [] ) {
-			$transient_key = 'wpcdt_dates_' . md5( wp_json_encode( $args ) );
+			$cutoff_time = isset( $args['cutoff_time'] ) ? $args['cutoff_time'] : Wpcdt_Helper::get_cutoff_time();
+
+			// Apply cutoff time — add extra buffer day if past cutoff
+			$extra_day = 0;
+			if ( ! empty( $cutoff_time ) && current_time( 'H:i' ) > $cutoff_time ) {
+				$extra_day = 1;
+			}
+
+			// The cache key includes a cache version, today's date, and the cutoff state, so a cached list
+			// can never outlive midnight, the daily cutoff, or an external object-cache invalidation.
+			$cache_ver     = absint( get_option( 'wpcdt_dates_cache_ver', 1 ) );
+			$transient_key = 'wpcdt_dates_' . md5( $cache_ver . '|' . wp_json_encode( $args ) . '|' . current_time( 'Y-m-d' ) . '|' . $extra_day );
 			$cached        = get_transient( $transient_key );
 
 			if ( false !== $cached ) {
@@ -39,17 +50,7 @@ if ( ! class_exists( 'Wpcdt_Calendar' ) ) {
 
 			$min_lead_time  = isset( $args['min_lead_time'] ) ? absint( $args['min_lead_time'] ) : Wpcdt_Helper::get_min_lead_time();
 			$max_days_ahead = isset( $args['max_days_ahead'] ) ? absint( $args['max_days_ahead'] ) : Wpcdt_Helper::get_max_days_ahead();
-			$cutoff_time    = isset( $args['cutoff_time'] ) ? $args['cutoff_time'] : Wpcdt_Helper::get_cutoff_time();
 			$working_days   = isset( $args['working_days'] ) ? $args['working_days'] : Wpcdt_Helper::get_working_days();
-
-			// Apply cutoff time — add extra buffer day if past cutoff
-			$extra_day = 0;
-			if ( ! empty( $cutoff_time ) ) {
-				$current_time = current_time( 'H:i' );
-				if ( $current_time > $cutoff_time ) {
-					$extra_day = 1;
-				}
-			}
 
 			$start_offset = $min_lead_time + $extra_day;
 			$dates        = [];
@@ -107,6 +108,10 @@ if ( ! class_exists( 'Wpcdt_Calendar' ) ) {
 		 * @return bool
 		 */
 		public static function is_date_available( $date, $args = [] ) {
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) ) {
+				return false;
+			}
+
 			$available = self::get_available_dates( $args );
 
 			return in_array( $date, $available, true );
@@ -132,7 +137,11 @@ if ( ! class_exists( 'Wpcdt_Calendar' ) ) {
 		public static function invalidate_cache() {
 			global $wpdb;
 
-			// Delete all transients with our prefix
+			// Bump cache version so persistent object caches (Redis/Memcached) invalidate immediately
+			$ver = absint( get_option( 'wpcdt_dates_cache_ver', 1 ) );
+			update_option( 'wpcdt_dates_cache_ver', $ver + 1, 'yes' );
+
+			// Delete database-backed transients with our prefix to keep wp_options clean
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- bulk transient cleanup, caching not applicable
 			$wpdb->query(
 				$wpdb->prepare(

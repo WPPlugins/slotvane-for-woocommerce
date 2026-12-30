@@ -120,10 +120,23 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 				true
 			);
 
+			// Compute order-specific per-category lead time when viewing a specific order's reschedule form
+			$date_args = [];
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$order_id  = isset( $_GET['order_id'] ) ? absint( $_GET['order_id'] ) : 0;
+
+			if ( $order_id && is_user_logged_in() ) {
+				$order = wc_get_order( $order_id );
+
+				if ( $order instanceof WC_Order && (int) $order->get_customer_id() === (int) get_current_user_id() ) {
+					$date_args['min_lead_time'] = Wpcdt_Helper::get_order_lead_time( $order );
+				}
+			}
+
 			wp_localize_script( 'wpcdt-reschedule', 'wpcdt_reschedule_vars', [
-				'ajax_url'       => admin_url( 'admin-ajax.php' ),
-				'nonce'          => wp_create_nonce( 'wpcdt-reschedule-security' ),
-				'available_dates' => Wpcdt_Calendar::get_available_dates(),
+				'ajax_url'        => admin_url( 'admin-ajax.php' ),
+				'nonce'           => wp_create_nonce( 'wpcdt-reschedule-security' ),
+				'available_dates' => Wpcdt_Calendar::get_available_dates( $date_args ),
 				'slots_enabled'  => Wpcdt_Helper::get_setting( 'slots_enabled', 'yes' ) === 'yes',
 				'first_day'      => absint( Wpcdt_Helper::get_setting( 'first_day_of_week', 1 ) ),
 				'months'         => [
@@ -152,6 +165,7 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 				'i18n'           => [
 					'select_date'   => esc_html__( 'Please select a delivery date.', 'slotvane-for-woocommerce' ),
 					'select_slot'   => esc_html__( 'Please select a time slot.', 'slotvane-for-woocommerce' ),
+					'no_slots'      => esc_html__( 'No slots available for this date.', 'slotvane-for-woocommerce' ),
 					'slot_full'     => esc_html__( 'Full', 'slotvane-for-woocommerce' ),
 					'loading'       => esc_html__( 'Loading...', 'slotvane-for-woocommerce' ),
 					'saving'        => esc_html__( 'Saving...', 'slotvane-for-woocommerce' ),
@@ -210,16 +224,18 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 		 * @param int $order_id WooCommerce order ID.
 		 */
 		protected function render_reschedule_form( $order_id ) {
-			$order = wc_get_order( $order_id );
+			$customer_id = get_current_user_id();
 
-			if ( ! $order ) {
-				wc_print_notice( esc_html__( 'Order not found.', 'slotvane-for-woocommerce' ), 'error' );
+			if ( ! is_user_logged_in() || ! $customer_id ) {
+				wc_print_notice( esc_html__( 'Please log in to manage delivery dates.', 'slotvane-for-woocommerce' ), 'error' );
 
 				return;
 			}
 
-			// Security: must be the order's customer
-			if ( $order->get_customer_id() !== get_current_user_id() ) {
+			$order = wc_get_order( $order_id );
+
+			// Uniform permission error prevents enumerating valid order IDs belonging to other users
+			if ( ! $order || (int) $order->get_customer_id() !== (int) $customer_id ) {
 				wc_print_notice( esc_html__( 'You do not have permission to reschedule this order.', 'slotvane-for-woocommerce' ), 'error' );
 
 				return;
@@ -247,7 +263,9 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 				return;
 			}
 
-			if ( $order->get_customer_id() !== get_current_user_id() ) {
+			$customer_id = get_current_user_id();
+
+			if ( ! is_user_logged_in() || ! $customer_id || (int) $order->get_customer_id() !== (int) $customer_id ) {
 				return;
 			}
 
@@ -300,7 +318,9 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 		public function ajax_customer_reschedule() {
 			check_ajax_referer( 'wpcdt-reschedule-security', 'nonce' );
 
-			if ( ! is_user_logged_in() ) {
+			$customer_id = get_current_user_id();
+
+			if ( ! is_user_logged_in() || ! $customer_id ) {
 				wp_send_json_error( [ 'message' => esc_html__( 'Please log in.', 'slotvane-for-woocommerce' ) ] );
 			}
 
@@ -311,7 +331,7 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 			$order = wc_get_order( $order_id );
 
 			// Security checks
-			if ( ! $order || $order->get_customer_id() !== get_current_user_id() ) {
+			if ( ! $order || (int) $order->get_customer_id() !== (int) $customer_id ) {
 				wp_send_json_error( [ 'message' => esc_html__( 'Permission denied.', 'slotvane-for-woocommerce' ) ] );
 			}
 
@@ -321,30 +341,69 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 				wp_send_json_error( [ 'message' => $error ] );
 			}
 
-			// Validate new date is available
-			if ( ! Wpcdt_Calendar::is_date_available( $new_date ) ) {
+			// Validate new date is available (enforcing per-category lead time for the order's items)
+			$date_args = [
+				'min_lead_time' => Wpcdt_Helper::get_order_lead_time( $order ),
+			];
+
+			if ( ! Wpcdt_Helper::is_valid_date( $new_date ) || ! Wpcdt_Calendar::is_date_available( $new_date, $date_args ) ) {
 				wp_send_json_error( [ 'message' => esc_html__( 'The selected date is not available.', 'slotvane-for-woocommerce' ) ] );
 			}
 
-			// Validate slot capacity
-			if ( $new_slot && ! Wpcdt_Capacity::is_available( $new_date, $new_slot ) ) {
-				wp_send_json_error( [ 'message' => esc_html__( 'The selected time slot is full. Please choose another.', 'slotvane-for-woocommerce' ) ] );
-			}
+			$slots_enabled = Wpcdt_Helper::get_setting( 'slots_enabled', 'yes' ) === 'yes';
 
-			// Validate slot is allowed for the order's shipping zone / method
-			if ( $new_slot ) {
-				$slot_data = Wpcdt_Slots::get_slot( $new_slot );
+			if ( $slots_enabled ) {
+				$slot_args       = $this->get_order_slot_args( $order );
+				$available_slots = Wpcdt_Slots::get_available_slots( $new_date, $slot_args );
+				$valid_slot_ids  = array_column( $available_slots, 'id' );
 
-				if ( ! $slot_data || ! Wpcdt_Slots::matches_shipping( $slot_data, Wpcdt_Helper::get_order_shipping_context( $order ) ) ) {
-					wp_send_json_error( [ 'message' => esc_html__( 'The selected time slot is not available for this order\'s shipping method.', 'slotvane-for-woocommerce' ) ] );
+				if ( $new_slot ) {
+					// Explicitly block upgrading to a slot with a higher surcharge fee than already paid
+					$new_slot_fee = Wpcdt_Slots::calculate_slot_fee( $new_slot, (float) $order->get_subtotal() );
+
+					if ( $new_slot_fee > ( (float) $slot_args['max_fee'] + 0.0001 ) ) {
+						wp_send_json_error( [ 'message' => esc_html__( 'This time slot has a higher surcharge than your current booking and cannot be selected.', 'slotvane-for-woocommerce' ) ] );
+					}
+
+					if ( ! in_array( $new_slot, $valid_slot_ids, true ) ) {
+						wp_send_json_error( [ 'message' => esc_html__( 'The selected time slot is not available for this order.', 'slotvane-for-woocommerce' ) ] );
+					}
+
+					if ( ! Wpcdt_Capacity::is_available( $new_date, $new_slot ) ) {
+						wp_send_json_error( [ 'message' => esc_html__( 'The selected time slot is full. Please choose another.', 'slotvane-for-woocommerce' ) ] );
+					}
+				} else {
+					$has_open_slots = false;
+
+					foreach ( $available_slots as $slot_item ) {
+						if ( empty( $slot_item['is_full'] ) ) {
+							$has_open_slots = true;
+							break;
+						}
+					}
+
+					if ( $has_open_slots ) {
+						wp_send_json_error( [ 'message' => esc_html__( 'Please select a delivery time slot.', 'slotvane-for-woocommerce' ) ] );
+					}
 				}
+			} else {
+				$new_slot = '';
 			}
 
-			// Adjust capacity counters
-			$old_date = $order->get_meta( Wpcdt_Order::META_DATE );
-			$old_slot = $order->get_meta( Wpcdt_Order::META_SLOT );
+			$old_date = (string) $order->get_meta( Wpcdt_Order::META_DATE );
+			$old_slot = (string) $order->get_meta( Wpcdt_Order::META_SLOT );
 
-			if ( $old_date && $old_slot ) {
+			if ( $old_date === $new_date && $old_slot === $new_slot ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Please select a different delivery date or time slot.', 'slotvane-for-woocommerce' ) ] );
+			}
+
+			// Adjust capacity counters safely using idempotency flag
+			$is_active   = ! in_array( $order->get_status(), [ 'cancelled', 'refunded' ], true );
+			$was_counted = $order->meta_exists( Wpcdt_Order::META_CAPACITY_COUNTED )
+				? ( 'yes' === $order->get_meta( Wpcdt_Order::META_CAPACITY_COUNTED ) )
+				: $is_active;
+
+			if ( $was_counted && $old_date && $old_slot ) {
 				Wpcdt_Capacity::decrement( $old_date, $old_slot );
 			}
 
@@ -366,12 +425,15 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 			$count = (int) $order->get_meta( self::META_RESCHEDULE_COUNT );
 			$order->update_meta_data( self::META_RESCHEDULE_COUNT, $count + 1 );
 
-			$order->save();
-
 			// Increment new capacity
-			if ( $new_date && $new_slot ) {
+			if ( $is_active && $new_date && $new_slot ) {
 				Wpcdt_Capacity::increment( $new_date, $new_slot );
+				$order->update_meta_data( Wpcdt_Order::META_CAPACITY_COUNTED, 'yes' );
+			} else {
+				$order->update_meta_data( Wpcdt_Order::META_CAPACITY_COUNTED, 'no' );
 			}
+
+			$order->save();
 
 			// Fire change notification (sends email to customer if enabled)
 			do_action( 'wpcdt_delivery_date_changed', $order->get_id(), $old_date, $new_date );
@@ -395,24 +457,93 @@ if ( ! class_exists( 'Wpcdt_Reschedule' ) ) {
 		public function ajax_get_slots() {
 			check_ajax_referer( 'wpcdt-reschedule-security', 'nonce' );
 
+			$customer_id = get_current_user_id();
+
+			if ( ! is_user_logged_in() || ! $customer_id ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Please log in.', 'slotvane-for-woocommerce' ) ] );
+			}
+
 			$date     = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
 			$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+			$order    = $order_id ? wc_get_order( $order_id ) : false;
 
-			if ( ! $date || ! Wpcdt_Calendar::is_date_available( $date ) ) {
-				wp_send_json_error( [ 'message' => 'Date not available.' ] );
+			if ( ! $order || (int) $order->get_customer_id() !== (int) $customer_id ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Permission denied.', 'slotvane-for-woocommerce' ) ] );
 			}
 
-			// Filter slots by the order's shipping zone / method (no cart exists in My Account)
-			$args  = [];
-			$order = $order_id ? wc_get_order( $order_id ) : false;
+			$date_args = [
+				'min_lead_time' => Wpcdt_Helper::get_order_lead_time( $order ),
+			];
 
-			if ( $order && $order->get_customer_id() === get_current_user_id() ) {
-				$context                      = Wpcdt_Helper::get_order_shipping_context( $order );
-				$args['shipping_zone_id']     = $context['zone_id'];
-				$args['shipping_instance_id'] = $context['instance_id'];
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) || ! Wpcdt_Calendar::is_date_available( $date, $date_args ) ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Date not available.', 'slotvane-for-woocommerce' ) ] );
 			}
+
+			$args = $this->get_order_slot_args( $order );
 
 			wp_send_json_success( [ 'slots' => Wpcdt_Slots::get_available_slots( $date, $args ) ] );
+		}
+
+		/**
+		 * Determine the maximum slot surcharge fee allowed when rescheduling an order.
+		 * Customers may only switch to slots whose surcharge is less than or equal to what was already paid/assigned.
+		 *
+		 * @param \WC_Order $order WooCommerce order.
+		 *
+		 * @return float
+		 */
+		protected function get_order_max_slot_fee( $order ) {
+			$subtotal    = (float) $order->get_subtotal();
+			$current_sid = (string) $order->get_meta( Wpcdt_Order::META_SLOT );
+			$current_fee = $current_sid ? Wpcdt_Slots::calculate_slot_fee( $current_sid, $subtotal ) : 0.0;
+
+			if ( $order->meta_exists( Wpcdt_Order::META_SLOT_FEE ) ) {
+				$paid_fee = (float) $order->get_meta( Wpcdt_Order::META_SLOT_FEE );
+
+				return max( $paid_fee, $current_fee );
+			}
+
+			// Fallback for orders placed before META_SLOT_FEE was stored
+			$log         = (array) $order->get_meta( Wpcdt_Order::META_LOG );
+			$first_entry = reset( $log );
+			$initial_sid = is_array( $first_entry ) && ! empty( $first_entry['slot_id'] ) ? (string) $first_entry['slot_id'] : '';
+			$initial_fee = $initial_sid ? Wpcdt_Slots::calculate_slot_fee( $initial_sid, $subtotal ) : 0.0;
+
+			return max( $initial_fee, $current_fee );
+		}
+
+		/**
+		 * Build slot availability filter arguments from an order's items, shipping method, and paid surcharge ceiling.
+		 *
+		 * @param \WC_Order $order WooCommerce order.
+		 *
+		 * @return array
+		 */
+		protected function get_order_slot_args( $order ) {
+			$context      = Wpcdt_Helper::get_order_shipping_context( $order );
+			$category_ids = [];
+
+			foreach ( $order->get_items() as $item ) {
+				$product_id = is_callable( [ $item, 'get_product_id' ] ) ? $item->get_product_id() : 0;
+
+				if ( $product_id ) {
+					$terms = get_the_terms( $product_id, 'product_cat' );
+
+					if ( $terms && ! is_wp_error( $terms ) ) {
+						foreach ( $terms as $term ) {
+							$category_ids[] = (int) $term->term_id;
+						}
+					}
+				}
+			}
+
+			return [
+				'cart_category_ids'    => array_values( array_unique( $category_ids ) ),
+				'shipping_zone_id'     => $context['zone_id'],
+				'shipping_instance_id' => $context['instance_id'],
+				'max_fee'              => $this->get_order_max_slot_fee( $order ),
+				'order_subtotal'       => (float) $order->get_subtotal(),
+			];
 		}
 
 		/* ──────────────────────────────────────────────────────────

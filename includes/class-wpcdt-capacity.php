@@ -14,6 +14,12 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 		/** Lock TTL in seconds (10 minutes). */
 		const LOCK_TTL = 600;
 
+		/** Maximum new slot locks an IP may acquire within RATE_LIMIT_WINDOW seconds. */
+		const RATE_LIMIT_MAX = 20;
+
+		/** Rate limit window in seconds. */
+		const RATE_LIMIT_WINDOW = 60;
+
 		public static function instance() {
 			if ( is_null( self::$instance ) ) {
 				self::$instance = new self();
@@ -22,7 +28,13 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 			return self::$instance;
 		}
 
-		protected function __construct() {}
+		protected function __construct() {
+			add_action( 'wpcdt_cleanup_capacity', [ __CLASS__, 'cleanup_past_dates' ] );
+
+			if ( ! wp_next_scheduled( 'wpcdt_cleanup_capacity' ) ) {
+				wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', 'wpcdt_cleanup_capacity' );
+			}
+		}
 
 		/**
 		 * Build the option key for a date + slot combination.
@@ -50,23 +62,52 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 		}
 
 		/**
-		 * Get a unique identifier for the current customer session.
+		 * Get a verified identifier for the current customer session.
+		 * Returns an empty string when no authenticated user or established WC session cookie exists,
+		 * preventing cookie-less bots or spoofed cart-hash cookies from minting unlimited lock IDs.
 		 *
 		 * @return string
 		 */
 		protected static function get_session_id() {
 			if ( function_exists( 'WC' ) && WC()->session ) {
-				$id = WC()->session->get_customer_id();
+				if ( is_user_logged_in() || WC()->session->has_session() ) {
+					$id = WC()->session->get_customer_id();
 
-				if ( $id ) {
-					return (string) $id;
+					if ( $id ) {
+						return (string) $id;
+					}
 				}
 			}
 
-			// Fallback for cases where WC session is not yet initialised
-			$cart_hash = isset( $_COOKIE['woocommerce_cart_hash'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['woocommerce_cart_hash'] ) ) : '';
+			if ( is_user_logged_in() ) {
+				return 'user_' . get_current_user_id();
+			}
 
-			return session_id() ?: 'guest_' . ( $cart_hash ?: uniqid( '', true ) );
+			return '';
+		}
+
+		/**
+		 * Check and increment per-IP rate limit for new slot lock acquisitions.
+		 *
+		 * @return bool True when rate limit is exceeded.
+		 */
+		protected static function is_rate_limited() {
+			$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+
+			if ( '' === $ip ) {
+				return false;
+			}
+
+			$key   = 'wpcdt_rl_' . md5( $ip );
+			$count = absint( get_transient( $key ) );
+
+			if ( $count >= self::RATE_LIMIT_MAX ) {
+				return true;
+			}
+
+			set_transient( $key, $count + 1, self::RATE_LIMIT_WINDOW );
+
+			return false;
 		}
 
 		/**
@@ -128,16 +169,25 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 		 * Get the number of active checkout locks for a given date+slot.
 		 * Locks expire after LOCK_TTL seconds.
 		 *
-		 * @param string $date    Y-m-d.
-		 * @param string $slot_id Slot ID.
+		 * @param string $date                Y-m-d.
+		 * @param string $slot_id             Slot ID.
+		 * @param bool   $exclude_own_session Whether to ignore the lock held by the current session.
 		 *
 		 * @return int
 		 */
-		public static function get_lock_count( $date, $slot_id ) {
+		public static function get_lock_count( $date, $slot_id, $exclude_own_session = false ) {
 			$locks = get_transient( self::build_lock_key( $date, $slot_id ) );
 
 			if ( ! is_array( $locks ) ) {
 				return 0;
+			}
+
+			if ( $exclude_own_session ) {
+				$own_sid = self::get_session_id();
+
+				if ( '' !== $own_sid ) {
+					unset( $locks[ $own_sid ] );
+				}
 			}
 
 			$now    = time();
@@ -162,8 +212,24 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 				return true; // Nothing to lock
 			}
 
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) ) {
+				return false;
+			}
+
+			// Verify the slot actually exists and is active before touching transients
+			$slot = Wpcdt_Slots::get_slot( $slot_id );
+
+			if ( ! $slot || ( isset( $slot['status'] ) && 'active' !== $slot['status'] ) ) {
+				return false;
+			}
+
+			$session_id = self::get_session_id();
+
+			if ( '' === $session_id ) {
+				return false;
+			}
+
 			$transient_key = self::build_lock_key( $date, $slot_id );
-			$session_id    = self::get_session_id();
 			$now           = time();
 
 			// Fetch existing lock map
@@ -188,8 +254,12 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 				return true;
 			}
 
+			// Throttle new lock acquisitions per IP to mitigate automated slot exhaustion
+			if ( self::is_rate_limited() ) {
+				return false;
+			}
+
 			// Check slot capacity before granting a new lock
-			$slot     = Wpcdt_Slots::get_slot( $slot_id );
 			$capacity = isset( $slot['capacity'] ) && $slot['capacity'] !== '' ? absint( $slot['capacity'] ) : 0;
 
 			if ( $capacity > 0 ) {
@@ -215,12 +285,17 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 		 * @param string $slot_id Slot ID.
 		 */
 		public static function release_slot_lock( $date, $slot_id ) {
-			if ( ! $date || ! $slot_id ) {
+			if ( ! $date || ! $slot_id || ! Wpcdt_Helper::is_valid_date( $date ) ) {
+				return;
+			}
+
+			$session_id = self::get_session_id();
+
+			if ( '' === $session_id ) {
 				return;
 			}
 
 			$transient_key = self::build_lock_key( $date, $slot_id );
-			$session_id    = self::get_session_id();
 
 			$locks = get_transient( $transient_key );
 
@@ -238,7 +313,7 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 		}
 
 		/**
-		 * Increment the booked count for a date + slot.
+		 * Atomically increment the booked count for a date + slot.
 		 * Uses autoload=no to keep memory lean for future-date keys.
 		 *
 		 * @param string $date    Y-m-d.
@@ -247,16 +322,34 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 		 * @return int New count.
 		 */
 		public static function increment( $date, $slot_id ) {
-			$key     = self::build_key( $date, $slot_id );
-			$current = absint( get_option( $key, 0 ) );
-			$new     = $current + 1;
-			update_option( $key, $new, 'no' );
+			global $wpdb;
 
-			return $new;
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) || '' === sanitize_key( $slot_id ) ) {
+				return 0;
+			}
+
+			$key = self::build_key( $date, $slot_id );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic SQL counter increment
+			$wpdb->query(
+				$wpdb->prepare(
+					"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'no')
+					 ON DUPLICATE KEY UPDATE option_value = CAST(option_value AS UNSIGNED) + 1",
+					$key
+				)
+			);
+
+			wp_cache_delete( $key, 'options' );
+			wp_cache_delete( 'notoptions', 'options' );
+
+			// The per-day order limit may now be reached; drop the cached available dates.
+			Wpcdt_Calendar::invalidate_cache();
+
+			return self::get_booked_count( $date, $slot_id );
 		}
 
 		/**
-		 * Decrement the booked count for a date + slot (e.g., on order cancel/refund).
+		 * Atomically decrement the booked count for a date + slot (e.g., on order cancel/refund).
 		 *
 		 * @param string $date    Y-m-d.
 		 * @param string $slot_id Slot ID.
@@ -264,24 +357,44 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 		 * @return int New count (minimum 0).
 		 */
 		public static function decrement( $date, $slot_id ) {
-			$key     = self::build_key( $date, $slot_id );
-			$current = absint( get_option( $key, 0 ) );
-			$new     = max( 0, $current - 1 );
-			update_option( $key, $new, 'no' );
+			global $wpdb;
 
-			return $new;
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) || '' === sanitize_key( $slot_id ) ) {
+				return 0;
+			}
+
+			$key = self::build_key( $date, $slot_id );
+
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- atomic SQL counter decrement
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->options}
+					 SET option_value = IF(CAST(option_value AS UNSIGNED) > 0, CAST(option_value AS UNSIGNED) - 1, 0)
+					 WHERE option_name = %s",
+					$key
+				)
+			);
+
+			wp_cache_delete( $key, 'options' );
+
+			// A date may have been freed up; drop the cached available dates.
+			Wpcdt_Calendar::invalidate_cache();
+
+			return self::get_booked_count( $date, $slot_id );
 		}
 
 		/**
 		 * Check if a given slot on a given date is available (not full).
 		 * Counts both committed bookings and active checkout locks.
 		 *
-		 * @param string $date    Y-m-d.
-		 * @param string $slot_id Slot ID.
+		 * @param string $date                Y-m-d.
+		 * @param string $slot_id             Slot ID.
+		 * @param bool   $exclude_own_session Ignore the current session's own lock (use at checkout validation,
+		 *                                    where the customer's lock must not block their own order).
 		 *
 		 * @return bool
 		 */
-		public static function is_available( $date, $slot_id ) {
+		public static function is_available( $date, $slot_id, $exclude_own_session = false ) {
 			$slot = Wpcdt_Slots::get_slot( $slot_id );
 
 			if ( ! $slot ) {
@@ -296,7 +409,7 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 			}
 
 			$booked = self::get_booked_count( $date, $slot_id );
-			$locked = self::get_lock_count( $date, $slot_id );
+			$locked = self::get_lock_count( $date, $slot_id, $exclude_own_session );
 
 			return ( $booked + $locked ) < $capacity;
 		}
@@ -325,7 +438,7 @@ if ( ! class_exists( 'Wpcdt_Capacity' ) ) {
 				$parts  = explode( '_', $suffix );
 				$date   = $parts[0] ?? '';
 
-				if ( ! empty( $date ) && $date < $cutoff ) {
+				if ( Wpcdt_Helper::is_valid_date( $date ) && $date < $cutoff ) {
 					delete_option( $option_name );
 				}
 			}

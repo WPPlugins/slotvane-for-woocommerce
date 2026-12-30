@@ -190,7 +190,7 @@
         if (!$slotsWrapper) return;
 
         $slotsWrapper.style.display = 'block';
-        $slotsGrid.innerHTML = '<div class="wpcdt-slots-loading"><div class="wpcdt-spinner"></div>' + (vars.i18n.loading || 'Loading...') + '</div>';
+        $slotsGrid.innerHTML = '<div class="wpcdt-slots-loading"><div class="wpcdt-spinner"></div>' + escHtml(vars.i18n.loading || 'Loading...') + '</div>';
 
         const body = new URLSearchParams({
             action:   'wpcdt_reschedule_get_slots',
@@ -221,7 +221,7 @@
         $slotsGrid.innerHTML = '';
 
         if (!slots.length) {
-            $slotsGrid.innerHTML = '<p style="color:#94a3b8;font-size:13px">No slots available.</p>';
+            $slotsGrid.innerHTML = '<p class="wpcdt-no-slots-message">' + escHtml(vars.i18n.no_slots || 'No slots available.') + '</p>';
             showConfirmRow();
             return;
         }
@@ -237,7 +237,7 @@
             btn.innerHTML =
                 '<span class="wpcdt-slot-name">' + escHtml(slot.name) + '</span>' +
                 (timeStr ? '<span class="wpcdt-slot-time">' + escHtml(timeStr) + '</span>' : '') +
-                (slot.is_full ? '<span class="wpcdt-slot-full-badge">' + (vars.i18n.slot_full || 'Full') + '</span>' : '');
+                (slot.is_full ? '<span class="wpcdt-slot-full-badge">' + escHtml(vars.i18n.slot_full || 'Full') + '</span>' : '');
 
             $slotsGrid.appendChild(btn);
         });
@@ -252,8 +252,17 @@
         let html = '<strong>📅 ' + escHtml(selectedDate) + '</strong>';
 
         if (selectedSlotId) {
-            const $slot = $slotsGrid ? $slotsGrid.querySelector('[data-slot-id="' + selectedSlotId + '"] .wpcdt-slot-name') : null;
-            const slotName = $slot ? $slot.textContent : selectedSlotId;
+            let slotName = selectedSlotId;
+            if ($slotsGrid) {
+                $slotsGrid.querySelectorAll('.wpcdt-slot-btn').forEach(function (btn) {
+                    if (btn.dataset.slotId === selectedSlotId) {
+                        const $nameEl = btn.querySelector('.wpcdt-slot-name');
+                        if ($nameEl && $nameEl.textContent) {
+                            slotName = $nameEl.textContent;
+                        }
+                    }
+                });
+            }
             html += '<span> &mdash; ' + escHtml(slotName) + '</span>';
         }
 
@@ -358,7 +367,8 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     /* ── Boot ── */

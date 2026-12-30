@@ -16,6 +16,15 @@
         setInterval(function () { tick($banner); }, 1000);
     }
 
+    function escHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function tick($banner) {
         const now      = new Date();
         const cutoff   = new Date();
@@ -41,9 +50,10 @@
         const seconds = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0');
         const timeStr = hours + ':' + minutes + ':' + seconds;
 
-        const text = (cv.text || 'Order within [TIME] for delivery on [DATE]')
-            .replace('[TIME]', '<span class="wpcdt-countdown-time">' + timeStr + '</span>')
-            .replace('[DATE]', cv.next_date || '');
+        const safeTemplate = escHtml(cv.text || 'Order within [TIME] for delivery on [DATE]');
+        const text = safeTemplate
+            .replace('[TIME]', '<span class="wpcdt-countdown-time">' + escHtml(timeStr) + '</span>')
+            .replace('[DATE]', escHtml(cv.next_date || ''));
 
         $banner.innerHTML = '⏱ ' + text;
     }

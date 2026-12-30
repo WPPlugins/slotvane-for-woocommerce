@@ -46,22 +46,106 @@ if ( ! class_exists( 'Wpcdt_Helper' ) ) {
 		}
 
 		/**
-		 * Recursively sanitize an array.
+		 * Check whether the delivery date picker feature is enabled.
 		 *
-		 * @param array $arr Input array.
+		 * @return bool
+		 */
+		public static function is_enabled() {
+			return self::get_setting( 'enabled', 'yes' ) === 'yes';
+		}
+
+		/**
+		 * Return the allowlist of valid checkout hook positions.
+		 *
+		 * @return array
+		 */
+		public static function get_allowed_checkout_positions() {
+			return [
+				'woocommerce_review_order_before_payment',
+				'woocommerce_before_order_notes',
+				'woocommerce_after_order_notes',
+				'woocommerce_checkout_before_customer_details',
+				'none',
+			];
+		}
+
+		/**
+		 * Validate a strict Y-m-d calendar date string.
+		 *
+		 * @param mixed $date Date value to validate.
+		 *
+		 * @return bool
+		 */
+		public static function is_valid_date( $date ) {
+			if ( ! is_string( $date ) || ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $date ) ) {
+				return false;
+			}
+
+			$parsed = DateTime::createFromFormat( 'Y-m-d', $date );
+
+			return $parsed && $parsed->format( 'Y-m-d' ) === $date;
+		}
+
+		/**
+		 * Recursively sanitize an array (both keys and scalar values).
+		 *
+		 * @param mixed $arr Input array.
 		 *
 		 * @return array
 		 */
 		public static function sanitize_array( $arr ) {
-			foreach ( (array) $arr as $k => $v ) {
+			if ( ! is_array( $arr ) ) {
+				return [];
+			}
+
+			$clean = [];
+
+			foreach ( $arr as $k => $v ) {
+				$clean_key = is_int( $k ) ? $k : sanitize_text_field( (string) $k );
+
 				if ( is_array( $v ) ) {
-					$arr[ $k ] = self::sanitize_array( $v );
-				} else {
-					$arr[ $k ] = sanitize_text_field( $v );
+					$clean[ $clean_key ] = self::sanitize_array( $v );
+				} elseif ( is_scalar( $v ) ) {
+					$clean[ $clean_key ] = sanitize_text_field( (string) $v );
 				}
 			}
 
-			return $arr;
+			return $clean;
+		}
+
+		/**
+		 * Sanitize blocked dates array into a strict list of { date, label } entries.
+		 *
+		 * @param mixed $input Raw blocked dates input.
+		 *
+		 * @return array
+		 */
+		public static function sanitize_blocked_dates( $input ) {
+			if ( ! is_array( $input ) ) {
+				return [];
+			}
+
+			$output = [];
+
+			foreach ( $input as $entry ) {
+				if ( ! is_array( $entry ) ) {
+					continue;
+				}
+
+				$date  = isset( $entry['date'] ) && is_scalar( $entry['date'] ) ? sanitize_text_field( (string) $entry['date'] ) : '';
+				$label = isset( $entry['label'] ) && is_scalar( $entry['label'] ) ? sanitize_text_field( (string) $entry['label'] ) : '';
+
+				if ( ! self::is_valid_date( $date ) ) {
+					continue;
+				}
+
+				$output[] = [
+					'date'  => $date,
+					'label' => $label,
+				];
+			}
+
+			return $output;
 		}
 
 		/**
@@ -126,29 +210,57 @@ if ( ! class_exists( 'Wpcdt_Helper' ) ) {
 		}
 
 		/**
+		 * Compute effective minimum lead time for a given set of product category IDs.
+		 *
+		 * @param int[] $category_ids Product category term IDs.
+		 *
+		 * @return int Lead time in days.
+		 */
+		public static function get_lead_time_for_categories( $category_ids ) {
+			$global_lead  = self::get_min_lead_time();
+			$rules        = (array) get_option( 'wpcdt_lead_time_rules', [] );
+			$category_ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $category_ids ) ) ) );
+
+			if ( empty( $rules ) || empty( $category_ids ) ) {
+				return $global_lead;
+			}
+
+			$matched_max = null;
+
+			foreach ( $rules as $rule ) {
+				if ( ! is_array( $rule ) ) {
+					continue;
+				}
+
+				$rule_cats = array_filter( array_map( 'absint', (array) ( $rule['categories'] ?? [] ) ) );
+
+				if ( empty( $rule_cats ) ) {
+					continue;
+				}
+
+				if ( ! empty( array_intersect( $rule_cats, $category_ids ) ) ) {
+					$rule_lead   = absint( $rule['lead_time'] ?? 0 );
+					$matched_max = ( null === $matched_max ) ? $rule_lead : max( $matched_max, $rule_lead );
+				}
+			}
+
+			if ( null !== $matched_max ) {
+				return max( $matched_max, $global_lead );
+			}
+
+			return $global_lead;
+		}
+
+		/**
 		 * Compute effective minimum lead time for the current cart.
-		 *
-		 * Scans per-category lead time rules. For each rule whose categories
-		 * intersect with categories in the cart, the rule's lead time is
-		 * considered. The result is the MAX of all matching rule lead times,
-		 * with the global default as a minimum floor.
-		 *
-		 * Falls back to global min_lead_time when:
-		 * - No rules are configured, OR
-		 * - Cart is empty or unavailable, OR
-		 * - No rule category matches any cart item category.
 		 *
 		 * @return int Lead time in days.
 		 */
 		public static function get_cart_lead_time() {
-			$global_lead = self::get_min_lead_time();
-			$rules       = (array) get_option( 'wpcdt_lead_time_rules', [] );
-
-			if ( empty( $rules ) || ! function_exists( 'WC' ) || ! WC()->cart ) {
-				return $global_lead;
+			if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+				return self::get_min_lead_time();
 			}
 
-			// Collect all product category term IDs from the cart
 			$cart_cat_ids = [];
 
 			foreach ( WC()->cart->get_cart() as $item ) {
@@ -156,38 +268,43 @@ if ( ! class_exists( 'Wpcdt_Helper' ) ) {
 
 				if ( $terms && ! is_wp_error( $terms ) ) {
 					foreach ( $terms as $term ) {
-						$cart_cat_ids[] = $term->term_id;
+						$cart_cat_ids[] = (int) $term->term_id;
 					}
 				}
 			}
 
-			if ( empty( $cart_cat_ids ) ) {
-				return $global_lead;
+			return self::get_lead_time_for_categories( $cart_cat_ids );
+		}
+
+		/**
+		 * Compute effective minimum lead time for an existing order's items.
+		 *
+		 * @param \WC_Order $order WooCommerce order.
+		 *
+		 * @return int Lead time in days.
+		 */
+		public static function get_order_lead_time( $order ) {
+			if ( ! $order instanceof WC_Order ) {
+				return self::get_min_lead_time();
 			}
 
-			$cart_cat_ids    = array_unique( $cart_cat_ids );
-			$matched_max     = null;
+			$order_cat_ids = [];
 
-			foreach ( $rules as $rule ) {
-				$rule_cats = array_filter( array_map( 'absint', (array) ( $rule['categories'] ?? [] ) ) );
+			foreach ( $order->get_items() as $item ) {
+				$product_id = is_callable( [ $item, 'get_product_id' ] ) ? $item->get_product_id() : 0;
 
-				if ( empty( $rule_cats ) ) {
-					continue;
+				if ( $product_id ) {
+					$terms = get_the_terms( $product_id, 'product_cat' );
+
+					if ( $terms && ! is_wp_error( $terms ) ) {
+						foreach ( $terms as $term ) {
+							$order_cat_ids[] = (int) $term->term_id;
+						}
+					}
 				}
-
-				if ( ! empty( array_intersect( $rule_cats, $cart_cat_ids ) ) ) {
-					$rule_lead   = absint( $rule['lead_time'] ?? 0 );
-					$matched_max = ( $matched_max === null ) ? $rule_lead : max( $matched_max, $rule_lead );
-				}
 			}
 
-			// If at least one rule matched, use MAX(matched_lead, global_default)
-			// so the global default still acts as a floor
-			if ( $matched_max !== null ) {
-				return max( $matched_max, $global_lead );
-			}
-
-			return $global_lead;
+			return self::get_lead_time_for_categories( $order_cat_ids );
 		}
 
 		/**

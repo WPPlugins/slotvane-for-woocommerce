@@ -7,21 +7,19 @@
  *   wpc_core_register( [ 'file' => __FILE__, 'version' => '1.0.0', 'prefix' => 'my_plugin' ] );
  *
  * @package WPC_Core
- * @version 1.0.0
+ * @version 1.0.1
  */
 
 defined( 'ABSPATH' ) || exit;
 
-// Version guard: only load the highest version when multiple plugins ship wpc-core.
-$wpc_core_this_version = '1.0.0';
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals -- Shared WPC Core library loaded across all WPClever plugins; intentionally uses the shared WPC_CORE_ / wpc_ namespace.
 
+// Guard: prevent re-defining constants if another plugin already loaded wpc-core.
 if ( defined( 'WPC_CORE_VERSION' ) ) {
-	if ( version_compare( WPC_CORE_VERSION, $wpc_core_this_version, '>=' ) ) {
-		return; // A newer or equal version is already loaded.
-	}
+	return;
 }
 
-define( 'WPC_CORE_VERSION', $wpc_core_this_version );
+define( 'WPC_CORE_VERSION', '1.0.1' );
 define( 'WPC_CORE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPC_CORE_URI', plugin_dir_url( __FILE__ ) );
 

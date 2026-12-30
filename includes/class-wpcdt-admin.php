@@ -38,21 +38,22 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 			// Invalidate calendar cache when settings are updated
 			add_action( 'update_option_wpcdt_settings', [ 'Wpcdt_Calendar', 'invalidate_cache' ] );
 			add_action( 'update_option_wpcdt_blocked_dates', [ 'Wpcdt_Calendar', 'invalidate_cache' ] );
+			add_action( 'update_option_wpcdt_lead_time_rules', [ 'Wpcdt_Calendar', 'invalidate_cache' ] );
 		}
 
 		/**
 		 * Register admin menu page under WPClever parent.
 		 */
-        public function admin_menu() {
-            add_submenu_page(
-                    'wpclever',
-                    esc_html__( 'WPC Slotvane - Delivery Date & Time Slots', 'wpc-delivery-date-time-slots' ),
-                    esc_html__( 'Delivery Date & Time', 'wpc-delivery-date-time-slots' ),
-                    'manage_options',
-                    'wpclever-wpcdt',
-                    [ $this, 'admin_menu_content' ]
-            );
-        }
+		public function admin_menu() {
+			add_submenu_page(
+				'wpclever',
+				esc_html__( 'WPC Slotvane - Delivery Date & Time Slots', 'slotvane-for-woocommerce' ),
+				esc_html__( 'Delivery Date & Time', 'slotvane-for-woocommerce' ),
+				'manage_options',
+				'wpclever-wpcdt',
+				[ $this, 'admin_menu_content' ]
+			);
+		}
 
 		/**
 		 * Register all settings groups.
@@ -71,7 +72,7 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 			] );
 
 			register_setting( 'wpcdt_blocked_dates', 'wpcdt_blocked_dates', [
-				'sanitize_callback' => [ Wpcdt_Helper::class, 'sanitize_array' ],
+				'sanitize_callback' => [ Wpcdt_Helper::class, 'sanitize_blocked_dates' ],
 			] );
 		}
 
@@ -87,7 +88,13 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 		public function sanitize_settings( $input ) {
 			// Merge with existing settings so unsubmitted fields are NOT wiped
 			$output = (array) get_option( 'wpcdt_settings', [] );
-			$tab    = sanitize_key( $input['_tab'] ?? 'settings' );
+
+			if ( ! is_array( $input ) ) {
+				return $output;
+			}
+
+			$tab        = isset( $input['_tab'] ) && is_scalar( $input['_tab'] ) ? sanitize_key( (string) $input['_tab'] ) : 'settings';
+			$valid_days = [ 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ];
 
 			// ── Tab: Settings ────────────────────────────────────────
 			if ( in_array( $tab, [ 'settings', 'all', 'notifications', 'reschedule' ], true ) ) {
@@ -101,14 +108,22 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 				$output['cutoff_time']       = sanitize_text_field( $input['cutoff_time'] ?? '' );
 				// Checkboxes: empty array is valid (no working days selected)
 				$output['working_days']      = isset( $input['working_days'] ) && is_array( $input['working_days'] )
-					? array_values( array_map( 'sanitize_text_field', $input['working_days'] ) )
+					? array_values( array_intersect( array_map( 'sanitize_key', $input['working_days'] ), $valid_days ) )
 					: [];
 				$output['date_format']       = sanitize_text_field( $input['date_format'] ?? 'D, M j, Y' );
-				$output['first_day_of_week'] = absint( $input['first_day_of_week'] ?? 1 );
+				$first_day                   = absint( $input['first_day_of_week'] ?? 1 );
+				$output['first_day_of_week'] = in_array( $first_day, [ 0, 1 ], true ) ? $first_day : 1;
 				$output['date_label']        = sanitize_text_field( $input['date_label'] ?? '' );
 				$output['slot_label']        = sanitize_text_field( $input['slot_label'] ?? '' );
-				$output['slot_style']        = in_array( $input['slot_style'] ?? 'grid', [ 'grid', 'dropdown' ], true ) ? $input['slot_style'] : 'grid';
-				$output['checkout_position'] = sanitize_text_field( $input['checkout_position'] ?? 'woocommerce_review_order_before_payment' );
+				$slot_style                  = isset( $input['slot_style'] ) && is_scalar( $input['slot_style'] ) ? (string) $input['slot_style'] : 'grid';
+				$output['slot_style']        = in_array( $slot_style, [ 'grid', 'dropdown' ], true ) ? $slot_style : 'grid';
+
+				$allowed_positions           = Wpcdt_Helper::get_allowed_checkout_positions();
+				$submitted_position          = sanitize_text_field( $input['checkout_position'] ?? 'woocommerce_review_order_before_payment' );
+				$output['checkout_position'] = in_array( $submitted_position, $allowed_positions, true )
+					? $submitted_position
+					: 'woocommerce_review_order_before_payment';
+
 				$output['countdown_enabled'] = ! empty( $input['countdown_enabled'] ) ? 'yes' : 'no';
 				$output['countdown_text']    = sanitize_text_field( $input['countdown_text'] ?? '' );
 
@@ -146,29 +161,26 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 			$valid_days   = [ 'sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat' ];
 
 			foreach ( $input as $slot ) {
+				if ( ! is_array( $slot ) ) {
+					continue;
+				}
+
 				$clean              = [];
 				$clean['id']        = sanitize_key( $slot['id'] ?? Wpcdt_Helper::generate_key() );
 				$clean['name']      = sanitize_text_field( $slot['name'] ?? '' );
 				$clean['time_from'] = sanitize_text_field( $slot['time_from'] ?? '' );
 				$clean['time_to']   = sanitize_text_field( $slot['time_to'] ?? '' );
-				$clean['fee']       = floatval( $slot['fee'] ?? 0 );
-				$clean['fee_type']  = in_array( $slot['fee_type'] ?? 'fixed', [ 'fixed', 'percent' ], true ) ? $slot['fee_type'] : 'fixed';
+				$clean['fee']       = max( 0, floatval( $slot['fee'] ?? 0 ) );
+				$fee_type           = isset( $slot['fee_type'] ) && is_scalar( $slot['fee_type'] ) ? (string) $slot['fee_type'] : 'fixed';
+				$clean['fee_type']  = in_array( $fee_type, [ 'fixed', 'percent' ], true ) ? $fee_type : 'fixed';
 				$clean['capacity']  = '' !== ( $slot['capacity'] ?? '' ) ? absint( $slot['capacity'] ) : '';
-				$clean['status']    = in_array( $slot['status'] ?? 'active', [ 'active', 'inactive' ], true ) ? $slot['status'] : 'active';
+				$clean['status']    = ( ( $slot['status'] ?? '' ) === 'active' ) ? 'active' : 'inactive';
 				// Days: empty array = all days; non-empty = only those days
 				$submitted_days     = isset( $slot['days'] ) && is_array( $slot['days'] ) ? $slot['days'] : [];
 				$clean['days']      = array_values( array_intersect( array_map( 'sanitize_key', $submitted_days ), $valid_days ) );
-				// Restricted categories: empty = no restriction
-				$submitted_cats                    = isset( $slot['restricted_categories'] ) && is_array( $slot['restricted_categories'] ) ? $slot['restricted_categories'] : [];
-				$clean['restricted_categories']    = array_values( array_filter( array_map( 'absint', $submitted_cats ) ) );
-				// Restricted shipping: entries "zone:{id}" (whole zone) or "method:{instance_id}"; empty = all
-				$submitted_shipping                = isset( $slot['restricted_shipping'] ) && is_array( $slot['restricted_shipping'] ) ? $slot['restricted_shipping'] : [];
-				$clean['restricted_shipping']      = array_values( array_unique( array_filter(
-					array_map( 'sanitize_text_field', $submitted_shipping ),
-					function ( $entry ) {
-						return (bool) preg_match( '/^(zone|method):\d+$/', $entry );
-					}
-				) ) );
+				// Category and shipping restrictions are premium-only features; enforce empty in the Free edition
+				$clean['restricted_categories'] = [];
+				$clean['restricted_shipping']   = [];
 
 				if ( ! empty( $clean['id'] ) ) {
 					$output[] = $clean;
@@ -184,33 +196,40 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 		 * @param string $hook Current admin page hook.
 		 */
 		public function admin_enqueue_scripts( $hook ) {
-			if ( strpos( $hook, 'wpclever-wpcdt' ) === false ) {
+			$screen         = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+			$screen_id      = $screen ? $screen->id : '';
+			$is_plugin_page = strpos( $hook, 'wpclever-wpcdt' ) !== false;
+			$is_order_page  = in_array( $screen_id, [ 'shop_order', 'edit-shop_order', 'woocommerce_page_wc-orders' ], true );
+
+			if ( ! $is_plugin_page && ! $is_order_page ) {
 				return;
 			}
 
-			// Shared date picker
-			wp_enqueue_style( 'wpcdpk', WPCDT_URI . 'assets/libs/wpcdpk/css/datepicker.css', [], WPCDT_VERSION );
-			wp_enqueue_script( 'wpcdpk', WPCDT_URI . 'assets/libs/wpcdpk/js/datepicker.js', [ 'jquery' ], WPCDT_VERSION, true );
+			$style_deps  = [ 'woocommerce_admin_styles' ];
+			$script_deps = [ 'jquery' ];
 
-			// hint.css tooltips
-			wp_enqueue_style( 'hint-css', WPCDT_URI . 'assets/libs/hint/hint.min.css', [], '2.7.0' );
+			if ( $is_plugin_page ) {
+				// Shared date picker
+				wp_enqueue_style( 'wpcdpk', WPCDT_URI . 'assets/libs/wpcdpk/css/datepicker.css', [], WPCDT_VERSION );
+				wp_enqueue_script( 'wpcdpk', WPCDT_URI . 'assets/libs/wpcdpk/js/datepicker.js', [ 'jquery' ], WPCDT_VERSION, true );
+
+				// hint.css tooltips
+				wp_enqueue_style( 'hint-css', WPCDT_URI . 'assets/libs/hint/hint.min.css', [], '2.7.0' );
+
+				$style_deps[]  = 'hint-css';
+				$script_deps[] = 'jquery-ui-sortable';
+				$script_deps[] = 'wc-enhanced-select';
+				$script_deps[] = 'selectWoo';
+			}
 
 			// Admin styles
-			wp_enqueue_style( 'wpcdt-backend', WPCDT_URI . 'assets/css/backend.css', [
-				'woocommerce_admin_styles',
-				'hint-css',
-			], WPCDT_VERSION );
+			wp_enqueue_style( 'wpcdt-backend', WPCDT_URI . 'assets/css/backend.css', $style_deps, WPCDT_VERSION );
 
 			// Admin scripts
-			wp_enqueue_script( 'wpcdt-backend', WPCDT_URI . 'assets/js/backend.js', [
-				'jquery',
-				'jquery-ui-sortable',
-				'wc-enhanced-select',
-				'selectWoo',
-			], WPCDT_VERSION, true );
+			wp_enqueue_script( 'wpcdt-backend', WPCDT_URI . 'assets/js/backend.js', $script_deps, WPCDT_VERSION, true );
 
 			wp_localize_script( 'wpcdt-backend', 'wpcdt_backend_vars', [
-				'nonce' => wp_create_nonce( 'wpcdt-backend-security' ),
+				'nonce' => current_user_can( 'manage_options' ) ? wp_create_nonce( 'wpcdt-backend-security' ) : '',
 			] );
 		}
 
@@ -256,7 +275,7 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 							</div>
 							<div>
 								<h1>
-                                    <?php echo esc_html__( 'WPC Slotvane - Delivery Date & Time Slots', 'wpc-delivery-date-time-slots' ) . ' ' . esc_html( WPCDT_VERSION ); ?>
+									<?php echo esc_html__( 'WPC Slotvane - Delivery Date & Time Slots', 'slotvane-for-woocommerce' ) . ' ' . esc_html( WPCDT_VERSION ); ?>
 								</h1>
 								<p class="wpcdt-tagline">
 									<?php esc_html_e( 'Let customers choose their delivery date and time slot at checkout.', 'slotvane-for-woocommerce' ); ?>
@@ -1136,9 +1155,10 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 		 * ────────────────────────────────────────────────────────────── */
 		protected function tab_export() {
 			$all_settings = [
-				'settings'      => Wpcdt_Helper::get_settings(),
-				'slots'         => Wpcdt_Helper::get_slots(),
-				'blocked_dates' => Wpcdt_Helper::get_blocked_dates(),
+				'settings'        => Wpcdt_Helper::get_settings(),
+				'slots'           => Wpcdt_Helper::get_slots(),
+				'blocked_dates'   => Wpcdt_Helper::get_blocked_dates(),
+				'lead_time_rules' => (array) get_option( 'wpcdt_lead_time_rules', [] ),
 			];
 			?>
 			<div class="wpcdt-card">
@@ -1230,24 +1250,31 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 				wp_send_json_error( [ 'message' => esc_html__( 'Permission denied.', 'slotvane-for-woocommerce' ) ] );
 			}
 
-			$raw  = isset( $_POST['json'] ) ? wp_unslash( $_POST['json'] ) : ''; // phpcs:ignore
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON payload is decoded and sanitized per option group below.
+			$raw  = isset( $_POST['json'] ) ? wp_unslash( $_POST['json'] ) : '';
 			$data = json_decode( $raw, true );
 
 			if ( ! is_array( $data ) ) {
 				wp_send_json_error( [ 'message' => esc_html__( 'Invalid JSON.', 'slotvane-for-woocommerce' ) ] );
 			}
 
-			if ( isset( $data['settings'] ) ) {
+			if ( isset( $data['settings'] ) && is_array( $data['settings'] ) ) {
 				update_option( 'wpcdt_settings', $this->sanitize_settings( $data['settings'] ) );
 			}
 
-			if ( isset( $data['slots'] ) ) {
+			if ( isset( $data['slots'] ) && is_array( $data['slots'] ) ) {
 				update_option( 'wpcdt_slots', $this->sanitize_slots( $data['slots'] ) );
 			}
 
-			if ( isset( $data['blocked_dates'] ) ) {
-				update_option( 'wpcdt_blocked_dates', Wpcdt_Helper::sanitize_array( $data['blocked_dates'] ) );
+			if ( isset( $data['blocked_dates'] ) && is_array( $data['blocked_dates'] ) ) {
+				update_option( 'wpcdt_blocked_dates', Wpcdt_Helper::sanitize_blocked_dates( $data['blocked_dates'] ) );
 			}
+
+			if ( isset( $data['lead_time_rules'] ) && is_array( $data['lead_time_rules'] ) ) {
+				update_option( 'wpcdt_lead_time_rules', $this->sanitize_lead_time_rules( $data['lead_time_rules'] ) );
+			}
+
+			Wpcdt_Calendar::invalidate_cache();
 
 			wp_send_json_success( [ 'message' => esc_html__( 'Settings imported successfully.', 'slotvane-for-woocommerce' ) ] );
 		}
@@ -1355,6 +1382,10 @@ if ( ! class_exists( 'Wpcdt_Admin' ) ) {
 			$output = [];
 
 			foreach ( $input as $rule ) {
+				if ( ! is_array( $rule ) ) {
+					continue;
+				}
+
 				$lead_time  = absint( $rule['lead_time'] ?? 0 );
 				$categories = isset( $rule['categories'] ) && is_array( $rule['categories'] )
 					? array_values( array_filter( array_map( 'absint', $rule['categories'] ) ) )

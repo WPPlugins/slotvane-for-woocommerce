@@ -14,6 +14,12 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 		/** Order meta key for change log. */
 		const META_LOG = '_wpcdt_delivery_log';
 
+		/** Order meta key for paid slot surcharge fee at checkout. */
+		const META_SLOT_FEE = '_wpcdt_delivery_slot_fee';
+
+		/** Order meta key tracking whether this order is currently counted toward slot capacity. */
+		const META_CAPACITY_COUNTED = '_wpcdt_capacity_counted';
+
 		public static function instance() {
 			if ( is_null( self::$instance ) ) {
 				self::$instance = new self();
@@ -32,6 +38,11 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 			// Decrement capacity when order is cancelled/refunded
 			add_action( 'woocommerce_order_status_cancelled', [ $this, 'decrement_capacity' ], 10, 1 );
 			add_action( 'woocommerce_order_status_refunded', [ $this, 'decrement_capacity' ], 10, 1 );
+
+			// Restore capacity if a cancelled/refunded order returns to an active status
+			add_action( 'woocommerce_order_status_processing', [ $this, 'maybe_restore_capacity' ], 10, 1 );
+			add_action( 'woocommerce_order_status_on-hold', [ $this, 'maybe_restore_capacity' ], 10, 1 );
+			add_action( 'woocommerce_order_status_completed', [ $this, 'maybe_restore_capacity' ], 10, 1 );
 
 			// Admin: add delivery date column to orders list
 			add_filter( 'manage_woocommerce_page_wc-orders_columns', [ $this, 'add_orders_column' ] );
@@ -59,28 +70,40 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 		 * @param array     $data   Checkout POST data.
 		 */
 		public function save_to_order( $order, $data ) {
-			$date    = WC()->session ? WC()->session->get( 'wpcdt_delivery_date' ) : '';
-			$slot_id = WC()->session ? WC()->session->get( 'wpcdt_delivery_slot' ) : '';
-
-			if ( $date ) {
-				$order->update_meta_data( self::META_DATE, sanitize_text_field( $date ) );
+			if ( ! Wpcdt_Helper::is_enabled() ) {
+				return;
 			}
+
+			$date          = WC()->session ? (string) WC()->session->get( 'wpcdt_delivery_date' ) : '';
+			$slot_id       = WC()->session ? (string) WC()->session->get( 'wpcdt_delivery_slot' ) : '';
+			$slots_enabled = Wpcdt_Helper::get_setting( 'slots_enabled', 'yes' ) === 'yes';
+
+			if ( ! Wpcdt_Helper::is_valid_date( $date ) ) {
+				return;
+			}
+
+			if ( ! $slots_enabled || ! $slot_id || ! Wpcdt_Slots::get_slot( $slot_id ) ) {
+				$slot_id = '';
+			}
+
+			$order->update_meta_data( self::META_DATE, sanitize_text_field( $date ) );
 
 			if ( $slot_id ) {
 				$order->update_meta_data( self::META_SLOT, sanitize_text_field( $slot_id ) );
 			}
 
+			$paid_fee = $slot_id ? Wpcdt_Slots::calculate_slot_fee( $slot_id, (float) $order->get_subtotal() ) : 0.0;
+			$order->update_meta_data( self::META_SLOT_FEE, $paid_fee );
+
 			// Initial log entry
-			if ( $date ) {
-				$log   = [];
-				$log[] = [
-					'date'    => $date,
-					'slot_id' => $slot_id,
-					'by'      => 'customer',
-					'at'      => current_time( 'mysql' ),
-				];
-				$order->update_meta_data( self::META_LOG, $log );
-			}
+			$log   = [];
+			$log[] = [
+				'date'    => $date,
+				'slot_id' => $slot_id,
+				'by'      => 'customer',
+				'at'      => current_time( 'mysql' ),
+			];
+			$order->update_meta_data( self::META_LOG, $log );
 		}
 
 		/**
@@ -92,25 +115,67 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 			$date    = $order->get_meta( self::META_DATE );
 			$slot_id = $order->get_meta( self::META_SLOT );
 
-			if ( $date && $slot_id ) {
+			if ( Wpcdt_Helper::is_enabled() && $date && $slot_id && 'yes' !== $order->get_meta( self::META_CAPACITY_COUNTED ) ) {
 				Wpcdt_Capacity::increment( $date, $slot_id );
+				$order->update_meta_data( self::META_CAPACITY_COUNTED, 'yes' );
+				$order->save_meta_data();
 				// Release the transient lock — the committed order now counts instead
 				Wpcdt_Capacity::release_slot_lock( $date, $slot_id );
+			}
+
+			// Clear checkout session values so subsequent orders start clean
+			if ( function_exists( 'WC' ) && WC()->session ) {
+				WC()->session->set( 'wpcdt_delivery_date', '' );
+				WC()->session->set( 'wpcdt_delivery_slot', '' );
 			}
 		}
 
 		/**
-		 * Decrement slot capacity counter when order is cancelled/refunded.
+		 * Decrement slot capacity counter when order is cancelled/refunded (idempotent).
 		 *
 		 * @param int $order_id WooCommerce order ID.
 		 */
 		public function decrement_capacity( $order_id ) {
-			$order   = wc_get_order( $order_id );
-			$date    = $order ? $order->get_meta( self::META_DATE ) : '';
-			$slot_id = $order ? $order->get_meta( self::META_SLOT ) : '';
+			$order = wc_get_order( $order_id );
+
+			if ( ! $order ) {
+				return;
+			}
+
+			$date    = $order->get_meta( self::META_DATE );
+			$slot_id = $order->get_meta( self::META_SLOT );
+			$counted = $order->meta_exists( self::META_CAPACITY_COUNTED ) ? $order->get_meta( self::META_CAPACITY_COUNTED ) : 'yes';
+
+			if ( $date && $slot_id && 'yes' === $counted ) {
+				Wpcdt_Capacity::decrement( $date, $slot_id );
+				$order->update_meta_data( self::META_CAPACITY_COUNTED, 'no' );
+				$order->save_meta_data();
+			}
+		}
+
+		/**
+		 * Re-increment slot capacity if a previously cancelled/refunded order returns to an active status.
+		 *
+		 * @param int $order_id WooCommerce order ID.
+		 */
+		public function maybe_restore_capacity( $order_id ) {
+			$order = wc_get_order( $order_id );
+
+			if ( ! $order || ! $order->meta_exists( self::META_CAPACITY_COUNTED ) ) {
+				return;
+			}
+
+			if ( 'no' !== $order->get_meta( self::META_CAPACITY_COUNTED ) ) {
+				return;
+			}
+
+			$date    = $order->get_meta( self::META_DATE );
+			$slot_id = $order->get_meta( self::META_SLOT );
 
 			if ( $date && $slot_id ) {
-				Wpcdt_Capacity::decrement( $date, $slot_id );
+				Wpcdt_Capacity::increment( $date, $slot_id );
+				$order->update_meta_data( self::META_CAPACITY_COUNTED, 'yes' );
+				$order->save_meta_data();
 			}
 		}
 
@@ -262,13 +327,29 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 		public function ajax_save_order_delivery() {
 			check_ajax_referer( 'wpcdt-order-delivery', 'nonce' );
 
-			if ( ! current_user_can( 'edit_shop_orders' ) ) {
+			$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+
+			if (
+				! current_user_can( 'edit_shop_orders' ) ||
+				( $order_id && ! current_user_can( 'edit_shop_order', $order_id ) && ! current_user_can( 'manage_woocommerce' ) )
+			) {
 				wp_send_json_error( [ 'message' => esc_html__( 'Permission denied.', 'slotvane-for-woocommerce' ) ] );
 			}
 
-			$order_id    = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
 			$new_date    = isset( $_POST['date'] ) ? sanitize_text_field( wp_unslash( $_POST['date'] ) ) : '';
 			$new_slot_id = isset( $_POST['slot_id'] ) ? sanitize_text_field( wp_unslash( $_POST['slot_id'] ) ) : '';
+
+			if ( '' !== $new_date && ! Wpcdt_Helper::is_valid_date( $new_date ) ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Invalid delivery date.', 'slotvane-for-woocommerce' ) ] );
+			}
+
+			if ( '' === $new_date ) {
+				$new_slot_id = '';
+			}
+
+			if ( '' !== $new_slot_id && ! Wpcdt_Slots::get_slot( $new_slot_id ) ) {
+				wp_send_json_error( [ 'message' => esc_html__( 'Invalid time slot.', 'slotvane-for-woocommerce' ) ] );
+			}
 
 			$order = wc_get_order( $order_id );
 
@@ -276,11 +357,24 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 				wp_send_json_error( [ 'message' => esc_html__( 'Order not found.', 'slotvane-for-woocommerce' ) ] );
 			}
 
-			$old_date = $order->get_meta( self::META_DATE );
-			$old_slot = $order->get_meta( self::META_SLOT );
+			$old_date = (string) $order->get_meta( self::META_DATE );
+			$old_slot = (string) $order->get_meta( self::META_SLOT );
 
-			// Decrement old capacity before updating
-			if ( $old_date && $old_slot && ( $old_date !== $new_date || $old_slot !== $new_slot_id ) ) {
+			// Skip capacity mutation, duplicate logs, and customer emails when nothing changed
+			if ( $old_date === $new_date && $old_slot === $new_slot_id ) {
+				wp_send_json_success( [
+					'message'      => esc_html__( 'Saved successfully.', 'slotvane-for-woocommerce' ),
+					'display_date' => $new_date ? Wpcdt_Helper::format_date( $new_date ) : '',
+					'display_slot' => $new_slot_id ? Wpcdt_Helper::get_slot_label( $new_slot_id ) : '',
+				] );
+			}
+
+			$is_active   = ! in_array( $order->get_status(), [ 'cancelled', 'refunded' ], true );
+			$was_counted = $order->meta_exists( self::META_CAPACITY_COUNTED )
+				? ( 'yes' === $order->get_meta( self::META_CAPACITY_COUNTED ) )
+				: $is_active;
+
+			if ( $was_counted && $old_date && $old_slot ) {
 				Wpcdt_Capacity::decrement( $old_date, $old_slot );
 			}
 
@@ -297,15 +391,21 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 				'at'      => current_time( 'mysql' ),
 			];
 			$order->update_meta_data( self::META_LOG, $log );
-			$order->save();
 
-			// Increment new capacity
-			if ( $new_date && $new_slot_id ) {
+			// Increment new capacity only for active (non-cancelled/non-refunded) orders
+			if ( $is_active && $new_date && $new_slot_id ) {
 				Wpcdt_Capacity::increment( $new_date, $new_slot_id );
+				$order->update_meta_data( self::META_CAPACITY_COUNTED, 'yes' );
+			} else {
+				$order->update_meta_data( self::META_CAPACITY_COUNTED, 'no' );
 			}
 
-			// Optionally fire action to send notification email
-			do_action( 'wpcdt_delivery_date_changed', $order->get_id(), $old_date, $new_date );
+			$order->save();
+
+			// Fire action to send notification email only when the delivery date actually changed
+			if ( $old_date !== $new_date && $new_date ) {
+				do_action( 'wpcdt_delivery_date_changed', $order->get_id(), $old_date, $new_date );
+			}
 
 			wp_send_json_success( [
 				'message'      => esc_html__( 'Saved successfully.', 'slotvane-for-woocommerce' ),
@@ -324,9 +424,14 @@ if ( ! class_exists( 'Wpcdt_Order' ) ) {
 				return;
 			}
 
-			$slot_id = WC()->session ? WC()->session->get( 'wpcdt_delivery_slot' ) : '';
+			if ( ! Wpcdt_Helper::is_enabled() || Wpcdt_Helper::get_setting( 'slots_enabled', 'yes' ) !== 'yes' ) {
+				return;
+			}
 
-			if ( ! $slot_id ) {
+			$date    = WC()->session ? (string) WC()->session->get( 'wpcdt_delivery_date' ) : '';
+			$slot_id = WC()->session ? (string) WC()->session->get( 'wpcdt_delivery_slot' ) : '';
+
+			if ( ! $date || ! $slot_id ) {
 				return;
 			}
 

@@ -252,7 +252,7 @@
         slotsLoading = true;
         const requestId = ++slotsRequestId;
         $slotsWrapper.style.display = 'block';
-        $slotsGrid.innerHTML = '<div class="wpcdt-slots-loading"><div class="wpcdt-spinner"></div>' + (vars.i18n.loading || 'Loading...') + '</div>';
+        $slotsGrid.innerHTML = '<div class="wpcdt-slots-loading"><div class="wpcdt-spinner"></div>' + escHtml(vars.i18n.loading || 'Loading...') + '</div>';
 
         fetch(vars.wc_ajax_url.replace('%%endpoint%%', 'wpcdt_get_slots'), {
             method: 'POST',
@@ -366,7 +366,7 @@
                     (feeStr ? '<span class="wpcdt-slot-fee">' + escHtml(feeStr) + '</span>' : '') +
                     '<span class="wpcdt-slot-name">' + escHtml(slot.name) + '</span>' +
                     (timeStr ? '<span class="wpcdt-slot-time">' + escHtml(timeStr) + '</span>' : '') +
-                    (slot.is_full ? '<span class="wpcdt-slot-full-badge">' + (vars.i18n.slot_full || 'Full') + '</span>' : '');
+                    (slot.is_full ? '<span class="wpcdt-slot-full-badge">' + escHtml(vars.i18n.slot_full || 'Full') + '</span>' : '');
 
                 $slotsGrid.appendChild(btn);
             });
@@ -406,23 +406,30 @@
             let slotText = '';
             if (selectedSlotId && $slotsGrid) {
                 if (vars.slot_style === 'dropdown') {
-                    const $opt = $slotsGrid.querySelector('option[value="' + selectedSlotId + '"]');
-                    if ($opt) {
-                        slotText = $opt.textContent;
+                    const $select = $slotsGrid.querySelector('.wpcdt-slot-select');
+                    if ($select) {
+                        Array.prototype.some.call($select.options, function (opt) {
+                            if (opt.value === selectedSlotId) {
+                                slotText = opt.textContent;
+                                return true;
+                            }
+                            return false;
+                        });
                     }
                 } else {
-                    const $btn = $slotsGrid.querySelector('[data-slot-id="' + selectedSlotId + '"]');
-                    if ($btn) {
-                        const name = ($btn.querySelector('.wpcdt-slot-name') || {}).textContent || '';
-                        const time = ($btn.querySelector('.wpcdt-slot-time') || {}).textContent || '';
-                        slotText = [name, time].filter(Boolean).join(' ');
-                    }
+                    $slotsGrid.querySelectorAll('.wpcdt-slot-btn').forEach(function (btn) {
+                        if (btn.dataset.slotId === selectedSlotId) {
+                            const name = (btn.querySelector('.wpcdt-slot-name') || {}).textContent || '';
+                            const time = (btn.querySelector('.wpcdt-slot-time') || {}).textContent || '';
+                            slotText = [name, time].filter(Boolean).join(' ');
+                        }
+                    });
                 }
             }
 
             let slotHtml = '';
             if (slotText) {
-                slotHtml = '<span>' + (vars.i18n.slot_label || 'Slot') + ': ' + escHtml(slotText) + '</span>';
+                slotHtml = '<span>' + escHtml(vars.i18n.slot_label || 'Slot') + ': ' + escHtml(slotText) + '</span>';
             } else if (vars.slots_enabled && vars.slot_required) {
                 if (!currentHasSlots) {
                     slotHtml = '<span class="wpcdt-slot-required-notice">* ' + escHtml(vars.i18n.no_slots_notice || 'No time slots available for this date. Please select another date.') + '</span>';
@@ -432,7 +439,7 @@
             }
 
             $summary.innerHTML =
-                '<strong>✓ ' + (vars.i18n.date_label || 'Delivery Date') + ': ' + escHtml(selectedDate) + '</strong>' + slotHtml;
+                '<strong>✓ ' + escHtml(vars.i18n.date_label || 'Delivery Date') + ': ' + escHtml(selectedDate) + '</strong>' + slotHtml;
             $summary.classList.add('visible');
         } else {
             $summary.classList.remove('visible');
@@ -449,8 +456,30 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: new URLSearchParams({ nonce: vars.nonce, date: date, slot_id: slotId })
-        }).then(function () {
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            if (res && res.success === false) {
+                if (res.data && res.data.slot_full && selectedDate) {
+                    selectedSlotId = null;
+                    updateSummary();
+                    loadSlots(selectedDate, true);
+                }
+                if ($errorNotice && res.data && res.data.message) {
+                    $errorNotice.textContent = res.data.message;
+                    $errorNotice.classList.add('visible');
+                }
+            } else if ($errorNotice) {
+                $errorNotice.textContent = '';
+                $errorNotice.classList.remove('visible');
+            }
+
             // Session saved — now safe to ask WC to recalculate fees
+            if (typeof jQuery !== 'undefined') {
+                jQuery(document.body).trigger('update_checkout');
+            }
+        })
+        .catch(function () {
             if (typeof jQuery !== 'undefined') {
                 jQuery(document.body).trigger('update_checkout');
             }
@@ -472,7 +501,8 @@
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
     }
 
     function formatCurrency(amount) {

@@ -8,17 +8,17 @@ Author URI: https://wpclever.net
 Text Domain: slotvane-for-woocommerce
 Domain Path: /languages/
 Requires Plugins: woocommerce
-Version: 1.1.0
+Version: 1.1.1
 Requires at least: 5.9
 WC requires at least: 7.0
-WC tested up to: 11.2
+WC tested up to: 11.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 */
 
 defined( 'ABSPATH' ) || exit;
 
-! defined( 'WPCDT_VERSION' ) && define( 'WPCDT_VERSION', '1.1.0' );
+! defined( 'WPCDT_VERSION' ) && define( 'WPCDT_VERSION', '1.1.1' );
 ! defined( 'WPCDT_FILE' ) && define( 'WPCDT_FILE', __FILE__ );
 ! defined( 'WPCDT_URI' ) && define( 'WPCDT_URI', plugin_dir_url( __FILE__ ) );
 ! defined( 'WPCDT_DIR' ) && define( 'WPCDT_DIR', plugin_dir_path( __FILE__ ) );

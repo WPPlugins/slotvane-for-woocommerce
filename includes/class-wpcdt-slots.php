@@ -36,11 +36,7 @@ if ( ! class_exists( 'Wpcdt_Slots' ) ) {
 
 		/**
 		 * Check whether a slot is allowed for the given shipping context.
-		 *
-		 * The slot's 'restricted_shipping' list holds entries of the form:
-		 *  - "zone:{zone_id}"        => every shipping method of that zone
-		 *  - "method:{instance_id}"   => one specific shipping method instance
-		 * An empty list means no restriction. Otherwise the slot is allowed when ANY entry matches.
+		 * Shipping restrictions are a Premium-only feature, so the Free edition always allows all shipping contexts.
 		 *
 		 * @param array $slot    Slot data.
 		 * @param array $context { zone_id: int|null, instance_id: int } Shipping context.
@@ -48,25 +44,7 @@ if ( ! class_exists( 'Wpcdt_Slots' ) ) {
 		 * @return bool
 		 */
 		public static function matches_shipping( $slot, $context ) {
-			$restricted = isset( $slot['restricted_shipping'] ) ? (array) $slot['restricted_shipping'] : [];
-
-			if ( empty( $restricted ) ) {
-				return true;
-			}
-
-			// Zone ID 0 is valid ("Locations not covered by your other zones")
-			$zone_id     = $context['zone_id'] ?? null;
-			$instance_id = absint( $context['instance_id'] ?? 0 );
-
-			if ( null !== $zone_id && in_array( 'zone:' . (int) $zone_id, $restricted, true ) ) {
-				return true;
-			}
-
-			if ( $instance_id && in_array( 'method:' . $instance_id, $restricted, true ) ) {
-				return true;
-			}
-
-			return false;
+			return true;
 		}
 
 		/**
@@ -105,34 +83,11 @@ if ( ! class_exists( 'Wpcdt_Slots' ) ) {
 			// Determine the 3-letter day abbreviation for this date (sun/mon/.../sat)
 			$day_abbr = strtolower( gmdate( 'D', strtotime( $date ) ) );
 
-			$result = [];
-
-			// Category IDs present in the cart (passed via $args or collected from WC cart)
-			$cart_category_ids = [];
-
-			if ( isset( $args['cart_category_ids'] ) ) {
-				$cart_category_ids = array_map( 'absint', (array) $args['cart_category_ids'] );
-			} elseif ( function_exists( 'WC' ) && WC()->cart ) {
-				foreach ( WC()->cart->get_cart() as $item ) {
-					$terms = get_the_terms( $item['product_id'], 'product_cat' );
-					if ( $terms && ! is_wp_error( $terms ) ) {
-						foreach ( $terms as $term ) {
-							$cart_category_ids[] = $term->term_id;
-						}
-					}
-				}
-				$cart_category_ids = array_unique( $cart_category_ids );
-			}
-
-			// Shipping context (zone + chosen method instance), resolved lazily only when a slot needs it
-			$shipping_context = null;
-
-			if ( array_key_exists( 'shipping_zone_id', $args ) || array_key_exists( 'shipping_instance_id', $args ) ) {
-				$shipping_context = [
-					'zone_id'     => isset( $args['shipping_zone_id'] ) ? (int) $args['shipping_zone_id'] : null,
-					'instance_id' => absint( $args['shipping_instance_id'] ?? 0 ),
-				];
-			}
+			$result         = [];
+			$can_view_stats = current_user_can( 'manage_woocommerce' ) || current_user_can( 'manage_options' );
+			$has_max_fee    = array_key_exists( 'max_fee', $args ) && null !== $args['max_fee'];
+			$max_fee        = $has_max_fee ? (float) $args['max_fee'] : 0.0;
+			$fee_subtotal   = isset( $args['order_subtotal'] ) ? (float) $args['order_subtotal'] : 0.0;
 
 			foreach ( $all_slots as $slot ) {
 				// Filter by day-of-week if 'days' is configured and non-empty
@@ -144,48 +99,41 @@ if ( ! class_exists( 'Wpcdt_Slots' ) ) {
 					continue; // This slot is not available on this day
 				}
 
-				// Filter by product category restrictions
-				$restricted_cats = isset( $slot['restricted_categories'] )
-					? array_filter( array_map( 'absint', (array) $slot['restricted_categories'] ) )
-					: [];
+				$slot_id = $slot['id'] ?? '';
 
-				if ( ! empty( $restricted_cats ) ) {
-					// Slot is restricted — cart must contain at least one matching category
-					if ( empty( array_intersect( $restricted_cats, $cart_category_ids ) ) ) {
+				// Optional fee ceiling filter (used by customer rescheduling so higher-fee slots cannot be chosen for free)
+				if ( $has_max_fee ) {
+					$calculated_fee = self::calculate_slot_fee( $slot_id, $fee_subtotal );
+
+					if ( $calculated_fee > ( $max_fee + 0.0001 ) ) {
 						continue;
 					}
 				}
 
-				// Filter by shipping zone / shipping method restrictions
-				if ( ! empty( $slot['restricted_shipping'] ) ) {
-					if ( null === $shipping_context ) {
-						$shipping_context = Wpcdt_Helper::get_cart_shipping_context();
-					}
-
-					if ( ! self::matches_shipping( $slot, $shipping_context ) ) {
-						continue;
-					}
-				}
-
-				$slot_id  = $slot['id'] ?? '';
 				$capacity = isset( $slot['capacity'] ) && $slot['capacity'] !== '' ? absint( $slot['capacity'] ) : 0;
 				$booked   = Wpcdt_Capacity::get_booked_count( $date, $slot_id );
-				$is_full  = $capacity > 0 && $booked >= $capacity;
+				$locked   = Wpcdt_Capacity::get_lock_count( $date, $slot_id, true );
+				$is_full  = $capacity > 0 && ( $booked + $locked ) >= $capacity;
 				$fee      = isset( $slot['fee'] ) ? floatval( $slot['fee'] ) : 0;
 				$fee_type = $slot['fee_type'] ?? 'fixed';
 
-				$result[] = apply_filters( 'wpcdt_slot_data', [
+				$slot_data = [
 					'id'        => $slot_id,
 					'name'      => $slot['name'] ?? '',
 					'time_from' => $slot['time_from'] ?? '',
 					'time_to'   => $slot['time_to'] ?? '',
 					'fee'       => $fee,
 					'fee_type'  => $fee_type,
-					'capacity'  => $capacity,
-					'booked'    => $booked,
 					'is_full'   => $is_full,
 					'available' => ! $is_full,
-				], $date, $args );
+				];
+
+				if ( $can_view_stats ) {
+					$slot_data['capacity'] = $capacity;
+					$slot_data['booked']   = $booked;
+				}
+
+				$result[] = apply_filters( 'wpcdt_slot_data', $slot_data, $date, $args );
 			}
 
 			return apply_filters( 'wpcdt_available_slots', $result, $date, $args );

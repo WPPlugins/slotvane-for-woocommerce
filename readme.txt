@@ -2,8 +2,8 @@
 Contributors: wpclever
 Tags: woocommerce, delivery, delivery-date, time-slots, scheduled-delivery
 Requires at least: 5.9
-Tested up to: 7.1
-Stable tag: 1.1.0
+Tested up to: 7.2
+Stable tag: 1.1.1
 Requires PHP: 7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -157,6 +157,13 @@ Yes. Set **Checkout Position** to `None` and add the shortcode `[wpcdt_picker]` 
 No. The selector is displayed on the classic checkout.
 
 == Changelog ==
+
+= 1.1.1 =
+* Fixed: Slots with capacity 1 being reported as full at checkout due to counting the customer's own lock
+* Fixed: Daily cutoff time and daily order capacity cache not refreshing immediately
+* Fixed: Security hardening for checkout validation, slot locking, capacity counters, customer rescheduling, and frontend scripts
+* Fixed: Minor text domain mismatches in admin settings
+* Updated: Compatible with WP 7.2 & Woo 11.4
 
 = 1.1.0 =
 * Updated: Optimized the code

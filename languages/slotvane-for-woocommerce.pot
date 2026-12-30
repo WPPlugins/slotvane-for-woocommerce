@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WPC Slotvane - Delivery Date & Time Slots for WooCommerce 1.1.0\n"
+"Project-Id-Version: WPC Slotvane - Delivery Date & Time Slots for WooCommerce 1.1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/slotvane-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-30T02:22:17+00:00\n"
+"POT-Creation-Date: 2026-12-30T11:37:49+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: slotvane-for-woocommerce\n"
@@ -39,198 +39,208 @@ msgstr ""
 msgid "https://wpclever.net"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:225
-#: includes/class-wpcdt-admin.php:285
+#: includes/class-wpcdt-admin.php:50
+#: includes/class-wpcdt-admin.php:278
+msgid "WPC Slotvane - Delivery Date & Time Slots"
+msgstr ""
+
+#: includes/class-wpcdt-admin.php:51
+#: includes/class-wpcdt-order.php:243
+msgid "Delivery Date & Time"
+msgstr ""
+
+#: includes/class-wpcdt-admin.php:244
+#: includes/class-wpcdt-admin.php:304
 msgid "Settings"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:262
+#: includes/class-wpcdt-admin.php:281
 msgid "Let customers choose their delivery date and time slot at checkout."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:274
+#: includes/class-wpcdt-admin.php:293
 msgid "Settings saved."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:289
-#: includes/class-wpcdt-admin.php:454
-#: includes/class-wpcdt-admin.php:1267
+#: includes/class-wpcdt-admin.php:308
+#: includes/class-wpcdt-admin.php:473
+#: includes/class-wpcdt-admin.php:1294
 msgid "Per-Category Lead Time"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:293
-#: includes/class-wpcdt-admin.php:839
+#: includes/class-wpcdt-admin.php:312
+#: includes/class-wpcdt-admin.php:858
 msgid "Time Slots"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:297
-#: includes/class-wpcdt-admin.php:516
-#: includes/class-wpcdt-admin.php:1085
+#: includes/class-wpcdt-admin.php:316
+#: includes/class-wpcdt-admin.php:535
+#: includes/class-wpcdt-admin.php:1104
 msgid "Blocked Dates"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:301
-#: includes/class-wpcdt-admin.php:1147
+#: includes/class-wpcdt-admin.php:320
+#: includes/class-wpcdt-admin.php:1167
 msgid "Import / Export"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:362
-#: includes/class-wpcdt-admin.php:631
+#: includes/class-wpcdt-admin.php:381
+#: includes/class-wpcdt-admin.php:650
 msgid "Sunday"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:363
-#: includes/class-wpcdt-admin.php:632
+#: includes/class-wpcdt-admin.php:382
+#: includes/class-wpcdt-admin.php:651
 msgid "Monday"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:364
+#: includes/class-wpcdt-admin.php:383
 msgid "Tuesday"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:365
+#: includes/class-wpcdt-admin.php:384
 msgid "Wednesday"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:366
+#: includes/class-wpcdt-admin.php:385
 msgid "Thursday"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:367
+#: includes/class-wpcdt-admin.php:386
 msgid "Friday"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:368
+#: includes/class-wpcdt-admin.php:387
 msgid "Saturday"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:379
+#: includes/class-wpcdt-admin.php:398
 msgid "Delivery Rules"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:380
+#: includes/class-wpcdt-admin.php:399
 msgid "Configure general delivery constraints and working days."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:387
+#: includes/class-wpcdt-admin.php:406
 msgid "Enable Delivery Date Picker"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:390
+#: includes/class-wpcdt-admin.php:409
 msgid "Show the delivery date picker at checkout."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:401
+#: includes/class-wpcdt-admin.php:420
 msgid "Delivery Date Required"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:404
+#: includes/class-wpcdt-admin.php:423
 msgid "Customers must select a delivery date before placing an order."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:415
+#: includes/class-wpcdt-admin.php:434
 msgid "Enable Time Slots"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:418
+#: includes/class-wpcdt-admin.php:437
 msgid "Show time slot selection after choosing a date."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:430
+#: includes/class-wpcdt-admin.php:449
 msgid "Time Slot Required"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:433
+#: includes/class-wpcdt-admin.php:452
 msgid "Customers must select a time slot before placing an order. Only applies when Time Slots are enabled."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:445
+#: includes/class-wpcdt-admin.php:464
 msgid "Minimum Lead Time (days)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:450
+#: includes/class-wpcdt-admin.php:469
 msgid "Default lead time applied to all products. 0 = same day, 1 = tomorrow."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:463
+#: includes/class-wpcdt-admin.php:482
 msgid "Maximum Days Ahead"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:466
+#: includes/class-wpcdt-admin.php:485
 msgid "Customers can book delivery at most this many days in advance."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:474
+#: includes/class-wpcdt-admin.php:493
 msgid "Daily Cutoff Time"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:477
+#: includes/class-wpcdt-admin.php:496
 msgid "Orders placed after this time will have lead time calculated from the next day. Leave empty to disable."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:485
+#: includes/class-wpcdt-admin.php:504
 msgid "Max Orders Per Day"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:489
+#: includes/class-wpcdt-admin.php:508
 msgid "Maximum total delivery orders per calendar day. Dates that reach this limit will be blocked on the calendar. Set to 0 for unlimited."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:496
+#: includes/class-wpcdt-admin.php:515
 msgid "Working Days"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:512
+#: includes/class-wpcdt-admin.php:531
 msgid "Select days when delivery is available."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:527
+#: includes/class-wpcdt-admin.php:546
 msgid "Display Settings"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:528
+#: includes/class-wpcdt-admin.php:547
 msgid "Customize labels, date format, and checkout position."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:535
+#: includes/class-wpcdt-admin.php:554
 msgid "Checkout Position"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:540
+#: includes/class-wpcdt-admin.php:559
 msgid "Before Payment Methods"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:543
+#: includes/class-wpcdt-admin.php:562
 msgid "Before Order Notes"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:546
+#: includes/class-wpcdt-admin.php:565
 msgid "After Order Notes"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:549
+#: includes/class-wpcdt-admin.php:568
 msgid "Before Customer Details"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:552
+#: includes/class-wpcdt-admin.php:571
 msgid "None (manual placement)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:556
+#: includes/class-wpcdt-admin.php:575
 msgid "Choose where to place the date picker automatically at checkout. If set to None, use shortcode [wpcdt_picker] for manual placement."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:564
+#: includes/class-wpcdt-admin.php:583
 msgid "Date Field Label"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:569
-#: includes/class-wpcdt-frontend.php:104
-#: includes/class-wpcdt-frontend.php:156
-#: includes/class-wpcdt-order.php:131
-#: includes/class-wpcdt-order.php:202
-#: includes/class-wpcdt-order.php:372
-#: includes/class-wpcdt-reschedule.php:260
+#: includes/class-wpcdt-admin.php:588
+#: includes/class-wpcdt-frontend.php:109
+#: includes/class-wpcdt-frontend.php:161
+#: includes/class-wpcdt-order.php:196
+#: includes/class-wpcdt-order.php:267
+#: includes/class-wpcdt-order.php:477
+#: includes/class-wpcdt-reschedule.php:278
 #: templates/emails/delivery-info.php:18
 #: templates/emails/delivery-reminder.php:49
 #: templates/emails/wpcdt-delivery-reminder.php:27
@@ -238,369 +248,370 @@ msgstr ""
 msgid "Delivery Date"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:577
+#: includes/class-wpcdt-admin.php:596
 msgid "Time Slot Field Label"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:582
-#: includes/class-wpcdt-frontend.php:105
-#: includes/class-wpcdt-frontend.php:157
+#: includes/class-wpcdt-admin.php:601
+#: includes/class-wpcdt-frontend.php:110
+#: includes/class-wpcdt-frontend.php:162
 msgid "Delivery Time Slot"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:590
+#: includes/class-wpcdt-admin.php:609
 msgid "Time Slot Display Style"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:595
+#: includes/class-wpcdt-admin.php:614
 msgid "Grid (Buttons)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:598
+#: includes/class-wpcdt-admin.php:617
 msgid "Dropdown (Select)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:601
+#: includes/class-wpcdt-admin.php:620
 msgid "Choose how time slots are presented to customers at checkout."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:608
+#: includes/class-wpcdt-admin.php:627
 msgid "Date Display Format"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:611
+#: includes/class-wpcdt-admin.php:630
 msgid "PHP date format string used when displaying dates."
 msgstr ""
 
 #. translators: %s: example date
-#: includes/class-wpcdt-admin.php:618
+#: includes/class-wpcdt-admin.php:637
 #, php-format
 msgid "Preview: %s"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:627
+#: includes/class-wpcdt-admin.php:646
 msgid "First Day of Week"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:642
+#: includes/class-wpcdt-admin.php:661
 msgid "Countdown Timer"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:643
+#: includes/class-wpcdt-admin.php:662
 msgid "Display \"Order within X hours for delivery on [date]\" message."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:649
+#: includes/class-wpcdt-admin.php:668
 msgid "Enable Countdown"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:661
+#: includes/class-wpcdt-admin.php:680
 msgid "Countdown Text"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:664
+#: includes/class-wpcdt-admin.php:683
 msgid "Use [TIME] for remaining time and [DATE] for next available date."
 msgstr ""
 
 #. translators: [TIME] = remaining time, [DATE] = next available date
-#: includes/class-wpcdt-admin.php:667
-#: includes/class-wpcdt-frontend.php:147
+#: includes/class-wpcdt-admin.php:686
+#: includes/class-wpcdt-frontend.php:152
 msgid "Order within [TIME] for delivery on [DATE]"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:677
+#: includes/class-wpcdt-admin.php:696
 msgid "Email Notifications"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:678
+#: includes/class-wpcdt-admin.php:697
 msgid "Configure automatic email notifications for delivery events."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:684
+#: includes/class-wpcdt-admin.php:703
 msgid "Delivery Reminder Email"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:687
+#: includes/class-wpcdt-admin.php:706
 msgid "Send a reminder email to the customer before delivery."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:695
-#: includes/class-wpcdt-admin.php:725
+#: includes/class-wpcdt-admin.php:714
+#: includes/class-wpcdt-admin.php:744
 msgid "Customize email →"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:702
+#: includes/class-wpcdt-admin.php:721
 msgid "Send Reminder X Days Before"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:708
-#: includes/class-wpcdt-admin.php:779
+#: includes/class-wpcdt-admin.php:727
+#: includes/class-wpcdt-admin.php:798
 msgid "day(s) before delivery"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:714
+#: includes/class-wpcdt-admin.php:733
 msgid "Notify Customer on Date Change"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:717
+#: includes/class-wpcdt-admin.php:736
 msgid "Send email when admin changes the delivery date."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:735
+#: includes/class-wpcdt-admin.php:754
 msgid "Customer Rescheduling"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:736
+#: includes/class-wpcdt-admin.php:755
 msgid "Allow customers to change their delivery date from the My Account portal. Default: disabled."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:743
+#: includes/class-wpcdt-admin.php:762
 msgid "Enable Customer Rescheduling"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:746
+#: includes/class-wpcdt-admin.php:765
 msgid "When enabled, customers can reschedule their delivery date from My Account. Disabled by default."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:751
+#: includes/class-wpcdt-admin.php:770
 msgid "Off by default"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:758
+#: includes/class-wpcdt-admin.php:777
 msgid "Maximum Reschedule Attempts"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:761
+#: includes/class-wpcdt-admin.php:780
 msgid "How many times a customer can reschedule per order. Set to 0 for unlimited."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:765
-#: includes/class-wpcdt-admin.php:936
+#: includes/class-wpcdt-admin.php:784
+#: includes/class-wpcdt-admin.php:955
 msgid "0 = unlimited"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:772
+#: includes/class-wpcdt-admin.php:791
 msgid "Minimum Days Before Delivery"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:775
+#: includes/class-wpcdt-admin.php:794
 msgid "Customer must reschedule at least X day(s) before the current scheduled delivery date."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:786
+#: includes/class-wpcdt-admin.php:805
 msgid "Allowed Order Statuses"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:789
+#: includes/class-wpcdt-admin.php:808
 msgid "Only orders with these statuses can be rescheduled."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:808
+#: includes/class-wpcdt-admin.php:827
 msgid "Notify Admin on Customer Reschedule"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:811
+#: includes/class-wpcdt-admin.php:830
 msgid "Send admin an email whenever a customer reschedules a delivery."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:840
+#: includes/class-wpcdt-admin.php:859
 msgid "Define time slots customers can choose from. Drag to reorder."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:855
+#: includes/class-wpcdt-admin.php:874
 msgid "Add New Slot"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:876
+#: includes/class-wpcdt-admin.php:895
 msgid "Sun"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:877
+#: includes/class-wpcdt-admin.php:896
 msgid "Mon"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:878
+#: includes/class-wpcdt-admin.php:897
 msgid "Tue"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:879
+#: includes/class-wpcdt-admin.php:898
 msgid "Wed"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:880
+#: includes/class-wpcdt-admin.php:899
 msgid "Thu"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:881
+#: includes/class-wpcdt-admin.php:900
 msgid "Fri"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:882
+#: includes/class-wpcdt-admin.php:901
 msgid "Sat"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:889
+#: includes/class-wpcdt-admin.php:908
 msgid "New Slot"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:908
+#: includes/class-wpcdt-admin.php:927
 msgid "Name"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:912
+#: includes/class-wpcdt-admin.php:931
 msgid "e.g. Morning (9AM–12PM)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:917
+#: includes/class-wpcdt-admin.php:936
 msgid "From"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:924
+#: includes/class-wpcdt-admin.php:943
 msgid "To"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:931
+#: includes/class-wpcdt-admin.php:950
 msgid "Max Orders / Day"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:940
+#: includes/class-wpcdt-admin.php:959
 msgid "Surcharge"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:950
+#: includes/class-wpcdt-admin.php:969
 msgid "Fixed"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:951
+#: includes/class-wpcdt-admin.php:970
 msgid "%"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:960
+#: includes/class-wpcdt-admin.php:979
 msgid "Available Days"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:961
+#: includes/class-wpcdt-admin.php:980
 msgid "(leave all unchecked = every working day)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:984
+#: includes/class-wpcdt-admin.php:1003
 msgid "Restrict to Categories"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:985
+#: includes/class-wpcdt-admin.php:1004
 msgid "(empty = available for all products)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:992
-#: includes/class-wpcdt-admin.php:1323
+#: includes/class-wpcdt-admin.php:1011
+#: includes/class-wpcdt-admin.php:1350
 msgid "Select categories…"
 msgstr ""
 
 #. translators: %s: link to the premium version
-#: includes/class-wpcdt-admin.php:1006
-#: includes/class-wpcdt-admin.php:1059
+#: includes/class-wpcdt-admin.php:1025
+#: includes/class-wpcdt-admin.php:1078
 #, php-format
 msgid "This feature is only available in the %s."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1007
-#: includes/class-wpcdt-admin.php:1060
+#: includes/class-wpcdt-admin.php:1026
+#: includes/class-wpcdt-admin.php:1079
 msgid "Premium version"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1024
+#: includes/class-wpcdt-admin.php:1043
 msgid "Restrict to Shipping"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1025
+#: includes/class-wpcdt-admin.php:1044
 msgid "(pick a whole zone or specific methods; empty = available for all shipping options)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1032
+#: includes/class-wpcdt-admin.php:1051
 msgid "Select shipping zones / methods…"
 msgstr ""
 
 #. translators: %s: shipping zone name
-#: includes/class-wpcdt-admin.php:1042
+#: includes/class-wpcdt-admin.php:1061
 #, php-format
 msgid "All methods in %s"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1086
+#: includes/class-wpcdt-admin.php:1105
 msgid "Add holidays and other dates when delivery is unavailable."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1099
+#: includes/class-wpcdt-admin.php:1118
 msgid "Add Blocked Date"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1126
+#: includes/class-wpcdt-admin.php:1145
 msgid "Label (optional, e.g. Holiday)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1148
+#: includes/class-wpcdt-admin.php:1168
 msgid "Backup or migrate all plugin settings (settings, slots, blocked dates)."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1154
+#: includes/class-wpcdt-admin.php:1174
 msgid "Export Settings"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1157
+#: includes/class-wpcdt-admin.php:1177
 msgid "Copy the JSON below and save it to back up your configuration."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1160
+#: includes/class-wpcdt-admin.php:1180
 msgid "Copy to Clipboard"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1167
+#: includes/class-wpcdt-admin.php:1187
 msgid "Import Settings"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1170
+#: includes/class-wpcdt-admin.php:1190
 msgid "Paste a previously exported JSON to restore settings."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1171
+#: includes/class-wpcdt-admin.php:1191
 msgid "Paste JSON here..."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1174
+#: includes/class-wpcdt-admin.php:1194
 msgid "Import & Save"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1230
-#: includes/class-wpcdt-order.php:266
-#: includes/class-wpcdt-reschedule.php:315
+#: includes/class-wpcdt-admin.php:1250
+#: includes/class-wpcdt-order.php:336
+#: includes/class-wpcdt-reschedule.php:335
+#: includes/class-wpcdt-reschedule.php:471
 msgid "Permission denied."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1237
+#: includes/class-wpcdt-admin.php:1258
 msgid "Invalid JSON."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1252
+#: includes/class-wpcdt-admin.php:1279
 msgid "Settings imported successfully."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1269
+#: includes/class-wpcdt-admin.php:1296
 msgid "Set a different minimum lead time for specific product categories. When a customer's cart contains products from a matching category, the highest applicable lead time is used. If no rule matches, the default lead time from Settings is used."
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1283
+#: includes/class-wpcdt-admin.php:1310
 msgid "Add Rule"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1308
+#: includes/class-wpcdt-admin.php:1335
 msgid "Lead Time (days)"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1318
+#: includes/class-wpcdt-admin.php:1345
 msgid "Apply to Categories"
 msgstr ""
 
-#: includes/class-wpcdt-admin.php:1336
+#: includes/class-wpcdt-admin.php:1363
 msgid "Remove"
 msgstr ""
 
@@ -675,170 +686,193 @@ msgstr ""
 msgid "Your Delivery is Scheduled for {delivery_date}"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:97
-#: includes/class-wpcdt-frontend.php:273
-#: includes/class-wpcdt-reschedule.php:153
+#: includes/class-wpcdt-frontend.php:102
+#: includes/class-wpcdt-frontend.php:337
+#: includes/class-wpcdt-reschedule.php:166
 msgid "Please select a delivery date."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:98
-#: includes/class-wpcdt-reschedule.php:154
+#: includes/class-wpcdt-frontend.php:103
+#: includes/class-wpcdt-reschedule.php:167
 msgid "Please select a time slot."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:99
+#: includes/class-wpcdt-frontend.php:104
 msgid "Selecting a time slot is required."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:100
+#: includes/class-wpcdt-frontend.php:105
+#: includes/class-wpcdt-reschedule.php:168
 msgid "No slots available for this date."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:101
+#: includes/class-wpcdt-frontend.php:106
 msgid "No time slots available for this date. Please select another date."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:102
-#: includes/class-wpcdt-reschedule.php:155
+#: includes/class-wpcdt-frontend.php:107
+#: includes/class-wpcdt-reschedule.php:169
 msgid "Full"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:103
-#: includes/class-wpcdt-reschedule.php:156
+#: includes/class-wpcdt-frontend.php:108
+#: includes/class-wpcdt-reschedule.php:170
 msgid "Loading..."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:108
-#: includes/class-wpcdt-reschedule.php:130
+#: includes/class-wpcdt-frontend.php:113
+#: includes/class-wpcdt-reschedule.php:143
 msgid "January"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:109
-#: includes/class-wpcdt-reschedule.php:131
+#: includes/class-wpcdt-frontend.php:114
+#: includes/class-wpcdt-reschedule.php:144
 msgid "February"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:110
-#: includes/class-wpcdt-reschedule.php:132
+#: includes/class-wpcdt-frontend.php:115
+#: includes/class-wpcdt-reschedule.php:145
 msgid "March"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:111
-#: includes/class-wpcdt-reschedule.php:133
+#: includes/class-wpcdt-frontend.php:116
+#: includes/class-wpcdt-reschedule.php:146
 msgid "April"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:112
-#: includes/class-wpcdt-reschedule.php:134
+#: includes/class-wpcdt-frontend.php:117
+#: includes/class-wpcdt-reschedule.php:147
 msgid "May"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:113
-#: includes/class-wpcdt-reschedule.php:135
+#: includes/class-wpcdt-frontend.php:118
+#: includes/class-wpcdt-reschedule.php:148
 msgid "June"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:114
-#: includes/class-wpcdt-reschedule.php:136
+#: includes/class-wpcdt-frontend.php:119
+#: includes/class-wpcdt-reschedule.php:149
 msgid "July"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:115
-#: includes/class-wpcdt-reschedule.php:137
+#: includes/class-wpcdt-frontend.php:120
+#: includes/class-wpcdt-reschedule.php:150
 msgid "August"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:116
-#: includes/class-wpcdt-reschedule.php:138
+#: includes/class-wpcdt-frontend.php:121
+#: includes/class-wpcdt-reschedule.php:151
 msgid "September"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:117
-#: includes/class-wpcdt-reschedule.php:139
+#: includes/class-wpcdt-frontend.php:122
+#: includes/class-wpcdt-reschedule.php:152
 msgid "October"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:118
-#: includes/class-wpcdt-reschedule.php:140
+#: includes/class-wpcdt-frontend.php:123
+#: includes/class-wpcdt-reschedule.php:153
 msgid "November"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:119
-#: includes/class-wpcdt-reschedule.php:141
+#: includes/class-wpcdt-frontend.php:124
+#: includes/class-wpcdt-reschedule.php:154
 msgid "December"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:122
-#: includes/class-wpcdt-reschedule.php:144
+#: includes/class-wpcdt-frontend.php:127
+#: includes/class-wpcdt-reschedule.php:157
 msgid "Su"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:123
-#: includes/class-wpcdt-reschedule.php:145
+#: includes/class-wpcdt-frontend.php:128
+#: includes/class-wpcdt-reschedule.php:158
 msgid "Mo"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:124
-#: includes/class-wpcdt-reschedule.php:146
+#: includes/class-wpcdt-frontend.php:129
+#: includes/class-wpcdt-reschedule.php:159
 msgid "Tu"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:125
-#: includes/class-wpcdt-reschedule.php:147
+#: includes/class-wpcdt-frontend.php:130
+#: includes/class-wpcdt-reschedule.php:160
 msgid "We"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:126
-#: includes/class-wpcdt-reschedule.php:148
+#: includes/class-wpcdt-frontend.php:131
+#: includes/class-wpcdt-reschedule.php:161
 msgid "Th"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:127
-#: includes/class-wpcdt-reschedule.php:149
+#: includes/class-wpcdt-frontend.php:132
+#: includes/class-wpcdt-reschedule.php:162
 msgid "Fr"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:128
-#: includes/class-wpcdt-reschedule.php:150
+#: includes/class-wpcdt-frontend.php:133
+#: includes/class-wpcdt-reschedule.php:163
 msgid "Sa"
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:246
-msgid "This time slot just became full. Please choose another slot."
+#: includes/class-wpcdt-frontend.php:202
+msgid "Invalid date."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:280
-msgid "The selected delivery date is no longer available."
+#: includes/class-wpcdt-frontend.php:211
+#: includes/class-wpcdt-reschedule.php:479
+msgid "Date not available."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:295
-msgid "Please select a delivery time slot."
+#: includes/class-wpcdt-frontend.php:240
+msgid "Your session has expired. Please refresh the page."
+msgstr ""
+
+#: includes/class-wpcdt-frontend.php:250
+msgid "Your cart is empty."
+msgstr ""
+
+#: includes/class-wpcdt-frontend.php:263
+msgid "The selected delivery date is not available."
+msgstr ""
+
+#: includes/class-wpcdt-frontend.php:276
+msgid "The selected time slot is not available for this date."
 msgstr ""
 
 #: includes/class-wpcdt-frontend.php:297
+msgid "This time slot just became full. Please choose another slot."
+msgstr ""
+
+#: includes/class-wpcdt-frontend.php:350
+msgid "The selected delivery date is no longer available."
+msgstr ""
+
+#: includes/class-wpcdt-frontend.php:362
+#: includes/class-wpcdt-reschedule.php:386
+msgid "Please select a delivery time slot."
+msgstr ""
+
+#: includes/class-wpcdt-frontend.php:364
 msgid "No delivery time slots are available for the selected date. Please choose another delivery date."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:305
+#: includes/class-wpcdt-frontend.php:372
 msgid "The selected time slot is not available for this date. Please choose another slot or date."
 msgstr ""
 
-#: includes/class-wpcdt-frontend.php:312
+#: includes/class-wpcdt-frontend.php:380
 msgid "The selected time slot is full. Please choose another slot."
 msgstr ""
 
 #. translators: %s: shipping method title
-#: includes/class-wpcdt-helper.php:444
+#: includes/class-wpcdt-helper.php:561
 #, php-format
 msgid "%s (disabled)"
 msgstr ""
 
-#: includes/class-wpcdt-order.php:178
-msgid "Delivery Date & Time"
-msgstr ""
-
-#: includes/class-wpcdt-order.php:214
-#: includes/class-wpcdt-order.php:378
+#: includes/class-wpcdt-order.php:279
+#: includes/class-wpcdt-order.php:483
 #: templates/emails/delivery-info.php:23
 #: templates/emails/delivery-reminder.php:54
 #: templates/emails/wpcdt-delivery-reminder.php:36
@@ -846,117 +880,135 @@ msgstr ""
 msgid "Time Slot"
 msgstr ""
 
-#: includes/class-wpcdt-order.php:217
+#: includes/class-wpcdt-order.php:282
 msgid "— No slot —"
 msgstr ""
 
-#: includes/class-wpcdt-order.php:233
+#: includes/class-wpcdt-order.php:298
 msgid "Save"
 msgstr ""
 
-#: includes/class-wpcdt-order.php:239
+#: includes/class-wpcdt-order.php:304
 msgid "Change Log"
 msgstr ""
 
-#: includes/class-wpcdt-order.php:276
-#: includes/class-wpcdt-reschedule.php:216
+#: includes/class-wpcdt-order.php:343
+msgid "Invalid delivery date."
+msgstr ""
+
+#: includes/class-wpcdt-order.php:351
+msgid "Invalid time slot."
+msgstr ""
+
+#: includes/class-wpcdt-order.php:357
 msgid "Order not found."
 msgstr ""
 
-#: includes/class-wpcdt-order.php:311
+#: includes/class-wpcdt-order.php:366
+#: includes/class-wpcdt-order.php:411
 msgid "Saved successfully."
 msgstr ""
 
 #. translators: %s: slot name
-#: includes/class-wpcdt-order.php:352
+#: includes/class-wpcdt-order.php:457
 #, php-format
 msgid "Delivery Slot: %s"
 msgstr ""
 
-#: includes/class-wpcdt-order.php:370
+#: includes/class-wpcdt-order.php:475
 msgid "Delivery Information"
 msgstr ""
 
 #: includes/class-wpcdt-reschedule.php:85
-#: includes/class-wpcdt-reschedule.php:273
+#: includes/class-wpcdt-reschedule.php:291
 msgid "Reschedule Delivery"
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:157
+#: includes/class-wpcdt-reschedule.php:171
 msgid "Saving..."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:158
+#: includes/class-wpcdt-reschedule.php:172
 msgid "Delivery date rescheduled successfully."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:159
+#: includes/class-wpcdt-reschedule.php:173
 msgid "Confirm this new delivery date?"
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:189
+#: includes/class-wpcdt-reschedule.php:203
+#: includes/class-wpcdt-reschedule.php:230
 msgid "Please log in to manage delivery dates."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:223
+#: includes/class-wpcdt-reschedule.php:239
 msgid "You do not have permission to reschedule this order."
 msgstr ""
 
 #. translators: 1: used count, 2: max count
-#: includes/class-wpcdt-reschedule.php:281
+#: includes/class-wpcdt-reschedule.php:299
 #: templates/myaccount/reschedule-form.php:54
 #, php-format
 msgid "Rescheduled %1$d / %2$d times"
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:304
+#: includes/class-wpcdt-reschedule.php:324
+#: includes/class-wpcdt-reschedule.php:463
 msgid "Please log in."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:326
+#: includes/class-wpcdt-reschedule.php:350
 msgid "The selected date is not available."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:331
+#: includes/class-wpcdt-reschedule.php:365
+msgid "This time slot has a higher surcharge than your current booking and cannot be selected."
+msgstr ""
+
+#: includes/class-wpcdt-reschedule.php:369
+msgid "The selected time slot is not available for this order."
+msgstr ""
+
+#: includes/class-wpcdt-reschedule.php:373
 msgid "The selected time slot is full. Please choose another."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:339
-msgid "The selected time slot is not available for this order's shipping method."
+#: includes/class-wpcdt-reschedule.php:397
+msgid "Please select a different delivery date or time slot."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:385
+#: includes/class-wpcdt-reschedule.php:447
 msgid "Your delivery has been rescheduled successfully."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:434
+#: includes/class-wpcdt-reschedule.php:565
 msgid "No delivery date scheduled for this order."
 msgstr ""
 
-#: includes/class-wpcdt-reschedule.php:439
+#: includes/class-wpcdt-reschedule.php:570
 msgid "Rescheduling is not available for this order status."
 msgstr ""
 
 #. translators: %d: max allowed reschedule count
-#: includes/class-wpcdt-reschedule.php:451
+#: includes/class-wpcdt-reschedule.php:582
 #, php-format
 msgid "You have reached the maximum number of rescheduling attempts (%d)."
 msgstr ""
 
 #. translators: %d: minimum days before delivery
-#: includes/class-wpcdt-reschedule.php:467
+#: includes/class-wpcdt-reschedule.php:598
 #, php-format
 msgid "Rescheduling must be done at least %d day(s) before the scheduled delivery date."
 msgstr ""
 
 #. translators: %s: order number
-#: includes/class-wpcdt-reschedule.php:518
+#: includes/class-wpcdt-reschedule.php:649
 #, php-format
 msgid "[Reschedule] Order #%s — customer changed delivery date"
 msgstr ""
 
 #. translators: 1: order number, 2: old date, 3: new date, 4: slot
-#: includes/class-wpcdt-reschedule.php:524
+#: includes/class-wpcdt-reschedule.php:655
 #, php-format
 msgid "Order #%1$s: delivery rescheduled by customer from %2$s to %3$s%4$s."
 msgstr ""
